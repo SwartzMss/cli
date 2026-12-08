@@ -2,8 +2,9 @@ import { CliError } from "../errors.js";
 import type { CliContext } from "../../cli/context.js";
 
 export interface WriteExecution<TPreview, TResult> {
-  status: "preview" | "success";
-  data: TPreview | TResult;
+  readonly kind: "write-execution";
+  readonly status: "preview" | "success";
+  readonly data: TPreview | TResult;
 }
 
 export interface WriteOperation<TPreview, TResult> {
@@ -33,12 +34,14 @@ export async function executeWrite<TPreview, TResult>(
 
   if (context.dryRun || !context.yes) {
     return {
+      kind: "write-execution",
       status: "preview",
       data: await operation.preview(),
     };
   }
 
   return {
+    kind: "write-execution",
     status: "success",
     data: await operation.commit(),
   };
