@@ -1,24 +1,40 @@
 import type { Command } from "commander";
-import { attachCommandAction } from "./execute.js";
-import { setCommandMetadata } from "./metadata.js";
 
-export function registerCommands(program: Command): void {
-  const system = program
-    .command("system")
-    .description("Inspect the local CLI runtime.");
+const domains = {
+  system: {
+    description: "Inspect the local CLI runtime.",
+    load: () => import("./domains/system.js"),
+  },
+} as const;
 
-  const status = system
-    .command("status")
-    .description("Show CLI runtime and environment status.");
+export type CommandDomain = keyof typeof domains;
 
-  setCommandMetadata(status, {
-    name: "system status",
-    access: "read",
-  });
+/**
+ * Root help only needs lightweight domain metadata. The actual command tree
+ * for a domain is imported only after that first-level domain is selected.
+ */
+export function registerDomainHelp(program: Command): void {
+  for (const [name, descriptor] of Object.entries(domains)) {
+    program
+      .command(name)
+      .description(descriptor.description)
+      .action(() => {
+        throw new Error(`A subcommand is required for ${name}.`);
+      });
+  }
+}
 
-  attachCommandAction(status, async (context) => {
-    // The selected command handler is loaded only after the command is invoked.
-    const handler = await import("../handlers/system/status.js");
-    return handler.handleStatus(context);
-  });
+export async function registerSelectedDomain(
+  program: Command,
+  name: string,
+): Promise<boolean> {
+  if (!(name in domains)) {
+    registerDomainHelp(program);
+    return false;
+  }
+
+  const descriptor = domains[name as CommandDomain];
+  const domainModule = await descriptor.load();
+  domainModule.registerDomain(program);
+  return true;
 }
