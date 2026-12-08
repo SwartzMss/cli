@@ -25,6 +25,18 @@ metadata:
 
 按顺序描述 Agent 应执行的步骤。优先调用 CLI 已提供的确定性命令，不要重复实现 CLI 的功能。
 
+调用 CLI 时优先使用 JSON 模式：
+
+```bash
+swartz --json <domain> <action>
+```
+
+解析 `status`、`data` 和 `error` 字段。失败时优先按照 `error.hint` 和 `error.authCommand` 恢复。
+
+## 写操作
+
+写操作默认只预览。只有用户明确授权后才使用 `--yes`；`--dry-run` 始终禁止提交。
+
 ## 命令参考
 
 列出常用命令，并链接到按需读取的 reference：
