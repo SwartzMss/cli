@@ -4,7 +4,7 @@
   "description": "A lightweight, agent-friendly developer CLI.",
   "type": "module",
   "bin": {
-    "swartz": "./dist/cli.js"
+    "swartz": "./dist/swartz.js"
   },
   "files": [
     "dist",
@@ -24,7 +24,8 @@
     "prepack": "npm run build"
   },
   "dependencies": {
-    "commander": "^14.0.0"
+    "commander": "^14.0.0",
+    "zod": "^4.0.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
