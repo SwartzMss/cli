@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { runCommand } from "../dist/core/process/run-command.js";
+import { runCommand } from "../dist/utils/process/run-command.js";
 
 test("runCommand captures successful process output", async () => {
   const result = await runCommand(process.execPath, [
