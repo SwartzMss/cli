@@ -2,32 +2,33 @@
 
 ## 1. 项目定位
 
-swartz_cli 是面向开发者和 AI Agent 的统一命令行能力入口。它不仅包装系统命令，还为后续 MCP Server、SDK 和 Skills 提供稳定、可复用的能力边界。
+swartz_cli 是面向开发者和 AI Agent 的统一命令行工具，负责将内部研发平台的常用访问能力收敛到一个命令入口。
 
 核心原则：
 
-1. CLI 负责参数解析和路由，不承载业务流程。
-2. Handler 负责校验命令入参、调用 Service 或 API、组织本次命令结果。
-3. Service 负责跨 API 的业务流程复用，不直接向终端输出。
-4. API 负责接口访问、类型定义、认证接入和响应 Schema 校验。
-5. Presenter 统一负责终端文本和 Agent JSON 输出。
-6. Skills 描述 Agent 何时以及如何组合 CLI 能力，不重复实现 CLI 已有功能。
-7. 命令域、Handler、Service 和 API 按需加载，不在启动时加载所有业务实现。
+1. CLI 提供确定、可组合的平台访问能力，不承载 Agent 的任务推理流程。
+2. Skill 负责场景识别、调用策略和多命令组合，不重复实现 CLI 已有的平台访问能力。
+3. Command、Handler、远端 API 和公共基础能力职责清晰。
+4. Service 仅在存在跨 API 编排或可复用领域流程时引入，不是每个命令的必经层。
+5. 命令域按需加载；不为目录完整性创建空模块。
+6. 优先使用 Node.js 内置能力，只有出现明确需求时才增加依赖。
 
 ## 2. 技术选型
 
 | 维度 | 选型 | 用途 |
 | --- | --- | --- |
-| 语言与运行时 | TypeScript、Node.js 20+ | CLI、API、Service 和后续 MCP / SDK 共用类型体系 |
-| 命令行框架 | Commander 14 | 命令树、参数解析、帮助和全局选项 |
-| 响应校验 | Zod 4 | API 响应运行时校验和路径化错误 |
+| 语言与运行时 | TypeScript、Node.js 18.19+ | CLI 和平台访问能力 |
+| 命令行框架 | Commander 13 | 命令树、参数解析、帮助和全局选项 |
+| 响应校验 | Zod 4 | 远端 API 响应运行时校验和路径化错误 |
 | HTTP | Node.js 原生 fetch | 统一超时、错误处理和幂等请求重试 |
 | 输出 | 自有 Presenter | 单行 JSON、可读文本和 stderr 进度事件 |
 | 构建 | TypeScript Compiler | 输出 Node.js ESM 产物 |
 | 测试 | node:test | 单元测试、CLI 集成测试和 HTTP 行为测试 |
-| Skill | Markdown | Agent 的能力说明和工作流 |
+| Skill | Markdown | Agent 的能力说明和任务组合方式 |
 
-不为了复刻其他项目而提前引入 node-fetch、undici、代理 Agent、表格和颜色库。Node.js 20+ 已提供 fetch；代理适配、复杂表格和 Bun 单文件分发在出现真实需求后再增加。
+Node.js 18.19+ 是当前内网部署的兼容基线。Node.js 18 已结束官方维护，后续应在内网基础环境允许时升级到受支持的 LTS 版本。
+
+不为了复刻其他项目而提前引入 node-fetch、undici、代理 Agent、表格和颜色库。当前 Node.js 运行时已提供 fetch；代理适配、复杂表格和其他分发方式在出现真实需求后再评估。
 
 ## 3. 目录结构
 
@@ -49,15 +50,12 @@ src/
 │   │       └── status.ts
 │   └── hooks/
 │       └── root.ts
-├── services/
-│   └── system/
-│       └── index.ts
+├── runtime/
+│   └── system.ts
 ├── api/
-│   ├── http/
-│   │   ├── client.ts
-│   │   └── runtime.ts
-│   └── system/
-│       └── index.ts
+│   └── http/
+│       ├── client.ts
+│       └── runtime.ts
 ├── auth/
 │   └── index.ts
 ├── presenters/
@@ -72,6 +70,8 @@ src/
     │   └── write.ts
     └── process/
         └── run-command.ts
+
+services/ 仅在出现可复用的跨 API 领域编排时创建
 ```
 
 ### 目录职责
@@ -79,52 +79,65 @@ src/
 | 层 | 目录 | 职责 | 不应该做的事 |
 | --- | --- | --- | --- |
 | 入口 | `src/swartz.ts` | 启动 CLI | 放命令和业务逻辑 |
-| 命令层 | `src/cli/commands/<domain>` | 定义命令、参数和路由 | 写业务流程 |
-| 处理层 | `src/cli/handlers/<domain>` | 校验入参、调用 Service / API、组织结果 | 编排跨多个 API 的长流程 |
-| 编排层 | `src/services/<domain>` | 沉淀跨 API 的流程复用 | 直接输出终端文本、反向依赖 CLI |
-| API 层 | `src/api/<domain>` | 接口访问、类型和响应校验 | 将原始响应形态直接透传给上层 |
-| 认证 | `src/auth` | 认证 Provider 契约和凭证接入边界 | 在业务命令中散落 Token 读取逻辑 |
-| 基础设施 | `src/utils`、`src/api/http` | 错误、HTTP、进程、安全策略等通用能力 | 放具体业务流程 |
+| 命令层 | `src/cli/commands/<domain>` | 定义命令、参数和路由 | 写平台请求和复杂业务流程 |
+| 处理层 | `src/cli/handlers/<domain>` | 校验入参、调用 Runtime / API / Service、组织结果 | 堆积跨多个 API 的长流程 |
+| 编排层 | `src/services/<domain>`（可选） | 沉淀跨 API 的可复用领域流程 | 直接输出终端文本、反向依赖 CLI |
+| 远端 API 层 | `src/api/<platform>` | 访问远端接口、定义类型、校验响应 | 读取本机运行时信息或输出终端文本 |
+| 本机 Runtime | `src/runtime` | 读取本机进程、操作系统和运行环境信息 | 承担远端平台访问 |
+| 认证 | `src/auth` | 提供认证 Provider 契约和凭证接入边界 | 在业务命令中散落 Token 读取逻辑 |
+| 基础设施 | `src/utils`、`src/api/http` | 错误、HTTP、进程和安全策略等通用能力 | 放具体业务流程 |
 | 输出 | `src/presenters` | JSON / text 渲染和进度输出 | 执行业务操作 |
 
-## 4. 一次命令的调用链
+## 4. 命令调用链
 
 以 `swartz --json system status` 为例：
 
 1. **启动和按需加载命令域**
    - `src/swartz.ts` 检查 Node.js 运行环境并进入 CLI。
-   - `src/cli/index.ts` 解析全局参数，识别第一个命令域。
-   - `src/cli/commands/register.ts` 只动态加载被选中的命令域；根帮助仅使用轻量域描述，不加载业务实现。
+   - `src/cli/index.ts` 根据全局选项识别第一个命令域。
+   - `src/cli/commands/register.ts` 只动态加载被选中的命令域；根帮助仅使用轻量域描述。
 2. **根钩子统一处理**
    - 创建 requestId 和命令上下文。
    - 配置 HTTP 超时等全局运行参数。
    - 检查命令要求的环境配置。
    - 执行安全策略前置检查。
-3. **处理层到 API 层**
+3. **处理命令**
    - 命令动作动态加载对应 Handler。
-   - Handler 动态加载 Service。
-   - Service 动态加载对应 API 命名空间。
-   - API 访问接口并使用 Zod 校验响应；HTTP 重试仅针对 GET、HEAD、OPTIONS 等幂等方法。
+   - 本机信息命令调用 Runtime；平台命令调用 API。
+   - 只有当多个 API 需要组合，或领域流程需要被多个命令复用时，才增加 Service。
 4. **统一输出**
-   - 同一个命令结果交给 Presenter。
+   - 命令结果交给 Presenter。
    - JSON 模式输出单行结果到 stdout。
    - 进度事件写入 stderr。
    - 文本模式输出适合终端阅读的摘要。
 
-当前的 `system status` 是本机运行时适配器示例，不伪造外部业务 API。它用于验证命令域、Handler、Service、API Schema 和 Presenter 的边界。新增真实业务域时，API 层再接入实际服务端点和认证 Provider。
+当前的 `system status` 是本机运行时示例，调用链为 Command → Handler → Runtime。它不伪装成远端 API，也不为了展示分层而增加空转 Service。
+
+真实平台命令通常为 Command → Handler → API；跨 API 的可复用流程才采用 Command → Handler → Service → API。
 
 ## 5. 懒加载规则
 
-- CLI 启动时只加载入口、全局钩子、命令域元数据和基础 Presenter。
+- CLI 启动时只加载入口、全局选项、根钩子、命令域元数据和基础 Presenter。
 - 根帮助只注册域名称和描述，不 import 所有域的命令实现。
 - 识别到第一个命令域后，动态 import 该域的命令树。
 - 叶子命令执行时才动态 import 对应 Handler。
-- Handler 执行时动态 import Service；Service 执行时动态 import API。
+- Handler 在实际执行时再加载需要的 Runtime、API 或 Service。
 - 禁止在公共 barrel 文件中静态 re-export 所有业务域，否则会破坏按需加载。
 
 新增命令域时，在 `src/cli/commands/register.ts` 的域目录表中增加一个动态 loader，并在 `src/cli/commands/domains/<domain>.ts` 定义该域的命令树。不要从根入口静态 import 域实现。
 
-## 6. 根钩子与全局参数
+## 6. 命令元数据与全局参数
+
+### 命令访问类型
+
+每个叶子命令必须显式声明访问类型：
+
+- `read`：只读查询。
+- `write`：会产生外部变更，必须经过统一写操作执行器。
+
+没有声明访问类型的命令应在注册动作时失败，不能默认按只读命令放行。
+
+### 全局参数
 
 全局参数必须放在第一个命令域之前，避免不同命令层对同名参数产生歧义。
 
@@ -135,24 +148,22 @@ src/
 | `--yes` | 显式确认写操作 |
 | `--dry-run` | 强制只预览，不提交 |
 | `--timeout <ms>` | HTTP 请求超时 |
-| `--verbose` | 额外诊断信息 |
 
-根钩子负责：
+全局选项的定义只有一个来源，同时用于 Commander 注册和懒加载前的参数识别，避免两份配置不一致。
 
-- 初始化命令上下文和 requestId；
-- 写入 HTTP 运行配置；
-- 校验命令声明的必需环境配置；
-- 在进入 Handler 前执行安全策略检查。
+根钩子负责初始化命令上下文、requestId、HTTP 运行参数、必需配置检查和安全策略检查。
 
-## 7. API 与 HTTP 契约
+## 7. 远端 API 与 HTTP 契约
 
-- API 响应必须通过对应 Zod Schema 校验。
+- 远端 API 响应必须通过对应 Zod Schema 校验。
 - 校验错误应携带字段路径，例如 `items.0.id`，而不是直接透传原始响应。
 - HTTP 默认使用 Node.js 原生 fetch。
 - 请求超时由根钩子统一配置，也允许单次请求覆盖。
 - 自动重试只允许幂等方法；写入类 POST / PATCH / DELETE 不自动重试，避免重复副作用。
 - 认证通过可注入的 AuthProvider 提供，不在 Handler 或 Service 中直接读取 Token。
 - 代理配置尚未实现；内网环境确认需要代理后，再增加统一代理适配。
+
+本机 Runtime 不属于远端 API，不需要经过 HTTP 客户端或 API 响应 Schema。
 
 ## 8. 统一输出契约
 
@@ -200,23 +211,25 @@ Agent 应优先根据错误码和修复提示恢复，不应解析自然语言�
 - preview 必须是无副作用操作；不能用真实写请求模拟预览。
 - 写请求不进行自动重试，除非业务 API 明确提供幂等键和安全重放契约。
 
-## 11. CLI、MCP、SDK 与 Skill 的关系
+## 11. CLI 与 Skill 的关系
 
-CLI、MCP 和 SDK 是不同入口，不是三套业务实现：
+CLI 提供确定、可验证的平台访问命令；Skill 描述 Agent 何时调用这些命令，以及如何根据任务目标组合多条命令。
 
-- CLI：面向终端用户和通过 Skill 调用的 Agent。
-- MCP：未来把同一命令能力或 Service 暴露给 Agent 客户端。
-- SDK：未来给其他程序提供类型化调用接口。
-- Skill：描述场景、约束和命令组合方式。
+- CLI 负责参数解析、平台访问、认证、错误处理和结果输出。
+- 基础 CLI Skill 负责介绍命令组织方式、参数约定、输出契约和常见恢复方式。
+- 业务 Skill 负责场景识别、调用顺序、结果关联、业务判断和最终产物。
+- Skill 不重复实现 CLI 已有的平台认证和 API 访问逻辑。
 
-三种程序化入口应复用 Service、API、Schema 和错误契约。当前尚未实现 MCP Server、SDK 和 Skill 安装器，不在本次基础架构中预先引入运行时。
+Skill 调用 CLI 时优先使用 JSON 模式，并根据 `status`、`data` 和 `error` 字段处理结果。
 
 ## 12. 测试要求
 
 - CLI 集成测试：帮助、版本、全局参数、单行 JSON、文本输出和退出码。
+- 命令元数据测试：未声明访问类型的命令必须拒绝注册。
 - Presenter 测试：成功、预览、错误 Envelope；stdout / stderr 分流。
 - HTTP 测试：Zod 校验、超时、幂等重试、非幂等请求不重试、认证缺失。
 - 安全测试：默认 preview、`--yes` commit、`--dry-run` 优先、deny 不可绕过。
+- 运行时兼容测试：Node.js 18.19、22、24、26。
 - 进程测试：不经过 shell、非零退出码、stderr 和超时。
 
 执行：
