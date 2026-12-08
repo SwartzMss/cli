@@ -90,7 +90,7 @@ services/ 仅在出现可复用的跨 API 领域编排时创建
 
 ## 4. 命令调用链
 
-以 `swartz --json system status` 为例：
+以 `cli --json system status` 为例：
 
 1. **启动和按需加载命令域**
    - `src/cli.ts` 检查 Node.js 运行环境并进入 CLI。
@@ -176,7 +176,7 @@ services/ 仅在出现可复用的跨 API 领域编排时创建
 失败：
 
 ```json
-{"status":"error","data":null,"error":{"code":"AUTH_REQUIRED","message":"Authentication is required.","hint":"Authenticate and retry.","authCommand":"swartz auth login"},"context":{"requestId":"...","command":"system status","mode":"json"}}
+{"status":"error","data":null,"error":{"code":"AUTH_REQUIRED","message":"Authentication is required.","hint":"Authenticate and retry.","authCommand":"cli auth login"},"context":{"requestId":"...","command":"system status","mode":"json"}}
 ```
 
 约束：
