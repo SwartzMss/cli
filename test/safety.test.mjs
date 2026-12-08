@@ -10,7 +10,6 @@ function createContext(overrides = {}) {
     outputMode: "json",
     yes: false,
     dryRun: false,
-    verbose: false,
     timeoutMs: 20_000,
     ...overrides,
   };
