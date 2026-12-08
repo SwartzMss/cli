@@ -2,64 +2,66 @@
 
 面向开发者与 AI Agent 的轻量命令行工具。
 
-项目采用 **TypeScript + Node.js**：
-
-- CLI 提供确定性、可组合的命令能力；
-- Skills 提供 Agent 的场景识别、操作策略和工作流；
-- References 存放按需读取的详细说明；
-- Scripts 存放项目维护脚本或 Skill 专属辅助脚本。
+项目采用 **TypeScript + Node.js**。CLI 提供确定、可组合的平台访问能力；Skill 负责识别任务场景并组合 CLI 命令。工程师和 Agent 使用同一套命令与输出契约。
 
 ## 环境要求
 
-- Node.js 20+
+- Node.js 18.19.0 或更高版本
 - npm
+
+Node.js 18 是当前内网部署的兼容基线；由于 Node.js 18 已结束官方维护，后续应在内网基础环境允许时升级到受支持的 LTS 版本。
 
 ## 本地开发
 
 ```bash
 npm install
-npm run build
-npm run typecheck
-npm test
+npm run check
 ```
 
 ## 使用
 
-```bash
-# 查看帮助和版本
-node dist/cli.js --help
-node dist/cli.js --version
-
-# 查看 CLI 运行环境
-node dist/cli.js info
-
-# 输出人类可读文本（全局选项放在子命令之前）
-node dist/cli.js --format text info
-```
-
-本地链接为全局命令：
+全局选项放在第一个命令域之前：
 
 ```bash
-npm link
-swartz --help
-swartz info
+# 人类可读输出
+node dist/swartz.js system status
+
+# Agent / 脚本使用单行 JSON
+node dist/swartz.js --json system status
+
+# 调整 HTTP 请求超时
+node dist/swartz.js --timeout 30000 --json system status
 ```
 
-## 项目结构
+JSON 模式下，最终结果写入 stdout 且只占一行；进度事件写入 stderr，不会污染管道中的 JSON。
+
+## 架构
 
 ```text
-src/                 CLI TypeScript 源码
-  commands/          按业务域组织命令
-  core/              跨业务域基础能力
-skills/              Agent Skills
-skill-template/      新 Skill 模板
-scripts/             仓库级工程脚本
-test/                自动化测试
-docs/                架构与设计文档
+src/
+├── swartz.ts                 可执行入口
+├── cli/
+│   ├── index.ts              根命令、全局选项、根钩子
+│   ├── commands/              命令域目录与懒加载注册
+│   ├── handlers/              命令处理与结果组织
+│   └── hooks/                 全局前置检查
+├── runtime/                   本机运行时能力
+├── api/
+│   └── http/                  远端平台请求基础能力
+├── services/                  可选：跨 API 的可复用领域编排
+├── auth/                      认证提供者接口
+├── presenters/                JSON / text 统一输出
+└── utils/                      错误、安全策略和进程工具
+
+skills/                         Agent Skills
+skill-template/                 Skill 模板
+scripts/                        仓库级工程脚本
+test/                           自动化测试
+docs/                           架构与调用链说明
 ```
 
-目录职责和扩展约定见 [架构说明](docs/architecture.md)。
+详细分层、懒加载边界、输出契约和写操作安全策略见 [架构说明](docs/architecture.md)。
 
-## 当前阶段
+## 当前实现边界
 
-当前版本只建立基础工程、统一输出契约、外部进程调用封装和测试入口；尚未添加具体业务域命令或实际业务 Skill。
+当前提供 `system status` 作为命令调用示例。该命令读取本机 Node.js 运行时信息，不依赖外部业务服务。通用 HTTP、认证 Provider、Zod 响应校验和写操作预览策略已建立基础能力；具体业务域和真实认证流程按实际需求增加。

@@ -33,4 +33,12 @@ skills/
 - Reference 承载条件触发的详细知识。
 - Skill 脚本只补充 CLI 尚未提供、且确实需要脚本完成的辅助处理；不要复制一份 CLI 已有的命令实现。
 
+## Agent 调用约定
+
+- Skill 调用 CLI 时优先使用 `swartz --json <domain> <action>`。
+- 全局参数必须放在第一个命令域之前。
+- Agent 应读取结构化 Envelope 的 `status`、`data` 和 `error.code`。
+- 遇到错误时优先遵循 `error.hint` 和 `error.authCommand`，不要通过解析错误文本猜测恢复步骤。
+- 写操作必须先预览；只有用户明确授权后才能添加 `--yes`。
+
 Skill 应通过相对路径引用自身的 references、scripts 和 assets，不依赖用户机器上的固定绝对路径。

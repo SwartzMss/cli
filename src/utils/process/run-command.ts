@@ -18,13 +18,7 @@ export interface ProcessResult {
   durationMs: number;
 }
 
-/**
- * Run an executable without a shell.
- *
- * Passing the executable and arguments separately avoids shell interpolation
- * and makes quoting behavior predictable across Windows and POSIX systems.
- * A non-zero process exit is returned as data; spawn failures are rejected.
- */
+/** Run an executable without invoking a shell or interpolating arguments. */
 export function runCommand(
   command: string,
   args: readonly string[] = [],
@@ -71,8 +65,6 @@ export function runCommand(
         const wasKilled = Boolean(processError.killed);
         const timedOut = Boolean(options.timeoutMs && wasKilled);
 
-        // Ordinary non-zero exits and configured timeouts are returned as
-        // results. Spawn failures and output-buffer errors remain exceptions.
         if (exitCode !== null || timedOut) {
           resolve({
             ...resultBase,

@@ -1,159 +1,241 @@
-# 架构说明
+# swartz_cli 架构说明
 
 ## 1. 项目定位
 
-`swartz-cli` 是一个轻量、可安装的命令行工具，为开发者和 AI Agent 提供稳定、可组合的命令能力。
+swartz_cli 是面向开发者和 AI Agent 的统一命令行工具，负责将内部研发平台的常用访问能力收敛到一个命令入口。
 
 核心原则：
 
-1. CLI 负责确定性的执行能力，不承载 Agent 的推理流程。
-2. Skill 负责场景识别、操作策略和多命令工作流，不重复实现 CLI。
-3. CLI 与 Skill 分开组织、分开演进，通过命令契约连接。
-4. 优先复用 Node.js 内置能力，只有出现明确需求时才增加依赖。
-5. 先建立清晰边界，不提前引入插件市场、远程服务或复杂运行时。
+1. CLI 提供确定、可组合的平台访问能力，不承载 Agent 的任务推理流程。
+2. Skill 负责场景识别、调用策略和多命令组合，不重复实现 CLI 已有的平台访问能力。
+3. Command、Handler、远端 API 和公共基础能力职责清晰。
+4. Service 仅在存在跨 API 编排或可复用领域流程时引入，不是每个命令的必经层。
+5. 命令域按需加载；不为目录完整性创建空模块。
+6. 优先使用 Node.js 内置能力，只有出现明确需求时才增加依赖。
 
 ## 2. 技术选型
 
-| 层次 | 选择 | 职责 |
+| 维度 | 选型 | 用途 |
 | --- | --- | --- |
-| 语言 | TypeScript | CLI 和公共工具实现 |
-| 运行时 | Node.js 20+ | 执行 CLI |
-| 命令解析 | Commander | 参数解析、帮助和命令分发 |
-| Skill | Markdown | Agent 使用说明和工作流 |
-| 测试 | Node.js Test Runner | 单元测试和进程调用测试 |
-| 构建 | TypeScript Compiler | 编译为可分发的 JavaScript |
+| 语言与运行时 | TypeScript、Node.js 18.19+ | CLI 和平台访问能力 |
+| 命令行框架 | Commander 13 | 命令树、参数解析、帮助和全局选项 |
+| 响应校验 | Zod 4 | 远端 API 响应运行时校验和路径化错误 |
+| HTTP | Node.js 原生 fetch | 统一超时、错误处理和幂等请求重试 |
+| 输出 | 自有 Presenter | 单行 JSON、可读文本和 stderr 进度事件 |
+| 构建 | TypeScript Compiler | 输出 Node.js ESM 产物 |
+| 测试 | node:test | 单元测试、CLI 集成测试和 HTTP 行为测试 |
+| Skill | Markdown | Agent 的能力说明和任务组合方式 |
 
-## 3. 代码目录
+Node.js 18.19+ 是当前内网部署的兼容基线。Node.js 18 已结束官方维护，后续应在内网基础环境允许时升级到受支持的 LTS 版本。
+
+不为了复刻其他项目而提前引入 node-fetch、undici、代理 Agent、表格和颜色库。当前 Node.js 运行时已提供 fetch；代理适配、复杂表格和其他分发方式在出现真实需求后再评估。
+
+## 3. 目录结构
 
 ```text
 src/
-├── cli.ts
-├── commands/
-│   └── register.ts
-└── core/
+├── swartz.ts
+├── cli/
+│   ├── index.ts
+│   ├── context.ts
+│   ├── context-store.ts
+│   ├── commands/
+│   │   ├── register.ts
+│   │   ├── metadata.ts
+│   │   ├── execute.ts
+│   │   └── domains/
+│   │       └── system.ts
+│   ├── handlers/
+│   │   └── system/
+│   │       └── status.ts
+│   └── hooks/
+│       └── root.ts
+├── runtime/
+│   └── system.ts
+├── api/
+│   └── http/
+│       ├── client.ts
+│       └── runtime.ts
+├── auth/
+│   └── index.ts
+├── presenters/
+│   ├── index.ts
+│   ├── json.ts
+│   ├── text.ts
+│   └── types.ts
+└── utils/
     ├── errors.ts
-    ├── output.ts
+    ├── runtime.ts
+    ├── safety/
+    │   └── write.ts
     └── process/
         └── run-command.ts
+
+services/ 仅在出现可复用的跨 API 领域编排时创建
 ```
 
-### CLI 入口
+### 目录职责
 
-`src/cli.ts` 只负责初始化程序、注册全局选项、装配命令和处理顶层错误，不放具体业务逻辑。
+| 层 | 目录 | 职责 | 不应该做的事 |
+| --- | --- | --- | --- |
+| 入口 | `src/swartz.ts` | 启动 CLI | 放命令和业务逻辑 |
+| 命令层 | `src/cli/commands/<domain>` | 定义命令、参数和路由 | 写平台请求和复杂业务流程 |
+| 处理层 | `src/cli/handlers/<domain>` | 校验入参、调用 Runtime / API / Service、组织结果 | 堆积跨多个 API 的长流程 |
+| 编排层 | `src/services/<domain>`（可选） | 沉淀跨 API 的可复用领域流程 | 直接输出终端文本、反向依赖 CLI |
+| 远端 API 层 | `src/api/<platform>` | 访问远端接口、定义类型、校验响应 | 读取本机运行时信息或输出终端文本 |
+| 本机 Runtime | `src/runtime` | 读取本机进程、操作系统和运行环境信息 | 承担远端平台访问 |
+| 认证 | `src/auth` | 提供认证 Provider 契约和凭证接入边界 | 在业务命令中散落 Token 读取逻辑 |
+| 基础设施 | `src/utils`、`src/api/http` | 错误、HTTP、进程和安全策略等通用能力 | 放具体业务流程 |
+| 输出 | `src/presenters` | JSON / text 渲染和进度输出 | 执行业务操作 |
 
-### 命令组织
+## 4. 命令调用链
 
-命令按业务域组织，采用：
+以 `swartz --json system status` 为例：
 
-```text
-swartz <domain> <action> [options]
-```
+1. **启动和按需加载命令域**
+   - `src/swartz.ts` 检查 Node.js 运行环境并进入 CLI。
+   - `src/cli/index.ts` 根据全局选项识别第一个命令域。
+   - `src/cli/commands/register.ts` 只动态加载被选中的命令域；根帮助仅使用轻量域描述。
+2. **根钩子统一处理**
+   - 创建 requestId 和命令上下文。
+   - 配置 HTTP 超时等全局运行参数。
+   - 检查命令要求的环境配置。
+   - 执行安全策略前置检查。
+3. **处理命令**
+   - 命令动作动态加载对应 Handler。
+   - 本机信息命令调用 Runtime；平台命令调用 API。
+   - 只有当多个 API 需要组合，或领域流程需要被多个命令复用时，才增加 Service。
+4. **统一输出**
+   - 命令结果交给 Presenter。
+   - JSON 模式输出单行结果到 stdout。
+   - 进度事件写入 stderr。
+   - 文本模式输出适合终端阅读的摘要。
 
-当某个业务域出现实际命令时，再创建对应目录：
+当前的 `system status` 是本机运行时示例，调用链为 Command → Handler → Runtime。它不伪装成远端 API，也不为了展示分层而增加空转 Service。
 
-```text
-src/commands/<domain>/
-├── index.ts
-├── <action>.ts
-└── ...
-```
+真实平台命令通常为 Command → Handler → API；跨 API 的可复用流程才采用 Command → Handler → Service → API。
 
-每个命令处理参数、调用 core 或领域实现、输出结构化结果。不要把所有命令堆在入口文件，也不要为了预留未来功能创建空目录。
+## 5. 懒加载规则
 
-### Core 公共能力
+- CLI 启动时只加载入口、全局选项、根钩子、命令域元数据和基础 Presenter。
+- 根帮助只注册域名称和描述，不 import 所有域的命令实现。
+- 识别到第一个命令域后，动态 import 该域的命令树。
+- 叶子命令执行时才动态 import 对应 Handler。
+- Handler 在实际执行时再加载需要的 Runtime、API 或 Service。
+- 禁止在公共 barrel 文件中静态 re-export 所有业务域，否则会破坏按需加载。
 
-`src/core/` 只放跨业务域复用的基础能力：
+新增命令域时，在 `src/cli/commands/register.ts` 的域目录表中增加一个动态 loader，并在 `src/cli/commands/domains/<domain>.ts` 定义该域的命令树。不要从根入口静态 import 域实现。
 
-- `errors.ts`：统一错误类型、错误码和退出码。
-- `output.ts`：统一 JSON / text 输出契约。
-- `process/`：安全调用外部程序的公共封装。
+## 6. 命令元数据与全局参数
 
-业务特有的规则和 API 调用不放进 core。
+### 命令访问类型
 
-## 4. 命令输出契约
+每个叶子命令必须显式声明访问类型：
 
-默认输出 JSON，必要时可通过 `--format text` 切换为文本。
+- `read`：只读查询。
+- `write`：会产生外部变更，必须经过统一写操作执行器。
 
-成功：
+没有声明访问类型的命令应在注册动作时失败，不能默认按只读命令放行。
+
+### 全局参数
+
+全局参数必须放在第一个命令域之前，避免不同命令层对同名参数产生歧义。
+
+| 参数 | 用途 |
+| --- | --- |
+| `--json` | 单行 JSON 输出 |
+| `--text` | 人类可读输出，默认模式 |
+| `--yes` | 显式确认写操作 |
+| `--dry-run` | 强制只预览，不提交 |
+| `--timeout <ms>` | HTTP 请求超时 |
+
+全局选项的定义只有一个来源，同时用于 Commander 注册和懒加载前的参数识别，避免两份配置不一致。
+
+根钩子负责初始化命令上下文、requestId、HTTP 运行参数、必需配置检查和安全策略检查。
+
+## 7. 远端 API 与 HTTP 契约
+
+- 远端 API 响应必须通过对应 Zod Schema 校验。
+- 校验错误应携带字段路径，例如 `items.0.id`，而不是直接透传原始响应。
+- HTTP 默认使用 Node.js 原生 fetch。
+- 请求超时由根钩子统一配置，也允许单次请求覆盖。
+- 自动重试只允许幂等方法；写入类 POST / PATCH / DELETE 不自动重试，避免重复副作用。
+- 认证通过可注入的 AuthProvider 提供，不在 Handler 或 Service 中直接读取 Token。
+- 代理配置尚未实现；内网环境确认需要代理后，再增加统一代理适配。
+
+本机 Runtime 不属于远端 API，不需要经过 HTTP 客户端或 API 响应 Schema。
+
+## 8. 统一输出契约
+
+成功和预览共用同一结构：
 
 ```json
-{
-  "ok": true,
-  "data": {}
-}
+{"status":"success","data":{},"error":null,"context":{"requestId":"...","command":"system status","mode":"json"}}
 ```
 
 失败：
 
 ```json
-{
-  "ok": false,
-  "error": {
-    "code": "ERROR_CODE",
-    "message": "Human-readable message"
-  }
-}
+{"status":"error","data":null,"error":{"code":"AUTH_REQUIRED","message":"Authentication is required.","hint":"Authenticate and retry.","authCommand":"swartz auth login"},"context":{"requestId":"...","command":"system status","mode":"json"}}
 ```
 
 约束：
 
-- `ok` 是判断成功与否的权威字段。
-- 进程退出码为 0 表示成功，非 0 表示失败。
-- 错误码应稳定，不应要求 Agent 解析自然语言判断错误类型。
-- 诊断信息写入 stderr，业务结果写入 stdout。
-- 不输出凭证、Token 或其他敏感信息。
+- JSON 结果必须是单行，写入 stdout。
+- JSON 模式下错误也使用相同 Envelope 写入 stdout。
+- 进度事件单独写入 stderr，不能混入 stdout。
+- 文本模式下结果写入 stdout，错误和进度写入 stderr。
+- `status` 是结果状态，`data` 是业务数据，`error` 是结构化错误，`context` 提供 requestId、命令和输出模式。
 
-## 5. 外部命令调用
+## 9. 错误即引导
 
-调用系统程序时必须将 executable 与 args 分开传递，默认不启用 shell。不要拼接 shell 命令字符串。
+统一错误对象支持：
 
-公共进程封装负责：
+- `code`：稳定错误码；
+- `message`：错误摘要；
+- `hint`：建议的修复动作；
+- `authCommand`：需要认证时可执行的认证命令；
+- `retryable`：是否适合重试；
+- `details`：字段路径、HTTP 状态等诊断信息。
 
-- 工作目录和环境变量；
-- 超时；
-- stdout / stderr 捕获；
-- 退出码和信号；
-- 进程启动失败。
+Agent 应优先根据错误码和修复提示恢复，不应解析自然语言报错来猜测下一步。敏感 Token 和完整凭证不得放入 details。
 
-调用方应检查退出码，不把“进程成功启动”误判为“业务执行成功”。
+## 10. 写操作默认安全
 
-## 6. Skills 目录
+所有写命令必须声明访问类型和安全策略。
 
-```text
-skills/
-└── <capability-name>/
-    ├── SKILL.md
-    ├── references/
-    ├── scripts/
-    └── assets/
+- 默认策略为 `confirm`：没有 `--yes` 时只执行 preview，不提交变更。
+- `--yes` 表示明确确认，才允许执行 commit。
+- `--dry-run` 优先级高于 `--yes`，始终只预览。
+- 策略为 `deny` 时，无论是否提供 `--yes` 都拒绝执行。
+- preview 必须是无副作用操作；不能用真实写请求模拟预览。
+- 写请求不进行自动重试，除非业务 API 明确提供幂等键和安全重放契约。
+
+## 11. CLI 与 Skill 的关系
+
+CLI 提供确定、可验证的平台访问命令；Skill 描述 Agent 何时调用这些命令，以及如何根据任务目标组合多条命令。
+
+- CLI 负责参数解析、平台访问、认证、错误处理和结果输出。
+- 基础 CLI Skill 负责介绍命令组织方式、参数约定、输出契约和常见恢复方式。
+- 业务 Skill 负责场景识别、调用顺序、结果关联、业务判断和最终产物。
+- Skill 不重复实现 CLI 已有的平台认证和 API 访问逻辑。
+
+Skill 调用 CLI 时优先使用 JSON 模式，并根据 `status`、`data` 和 `error` 字段处理结果。
+
+## 12. 测试要求
+
+- CLI 集成测试：帮助、版本、全局参数、单行 JSON、文本输出和退出码。
+- 命令元数据测试：未声明访问类型的命令必须拒绝注册。
+- Presenter 测试：成功、预览、错误 Envelope；stdout / stderr 分流。
+- HTTP 测试：Zod 校验、超时、幂等重试、非幂等请求不重试、认证缺失。
+- 安全测试：默认 preview、`--yes` commit、`--dry-run` 优先、deny 不可绕过。
+- 运行时兼容测试：Node.js 18.19、22、24、26。
+- 进程测试：不经过 shell、非零退出码、stderr 和超时。
+
+执行：
+
+```bash
+npm run typecheck
+npm test
+npm run check
 ```
-
-具体命名和职责见 [Skills 目录规范](../skills/README.md)。
-
-Skill 名称必须体现具体能力。公共规则优先放在 CLI 契约或明确命名的文档中，不为目录完整性创建通用占位 Skill。
-
-## 7. 脚本目录
-
-- 根目录 `scripts/`：仓库构建、检查、测试和发布等工程脚本。
-- `skills/<capability-name>/scripts/`：只服务于对应 Skill 的辅助脚本。
-
-两者不能混用。具体规则见 [仓库级脚本规范](../scripts/README.md)。
-
-## 8. 测试与质量门禁
-
-- `npm run typecheck`：TypeScript 类型检查。
-- `npm test`：构建并运行 Node.js 测试。
-- `npm run check`：执行完整本地检查。
-
-新增命令时至少覆盖参数边界、成功输出、失败输出和退出码。涉及外部进程时覆盖非零退出码、stderr 和超时行为。
-
-## 9. 安装与分发
-
-通过 npm 包分发：
-
-- `bin.swartz` 指向编译后的 CLI 入口；
-- `dist/` 包含编译产物；
-- `skills/` 和 `skill-template/` 随包分发；
-- 目标机器需要 Node.js 20 或更高版本。
-
-当前阶段不把 Skill 编译进 CLI，也不实现 Skill 安装器。待安装、更新和 Agent 适配需求明确后再设计对应命令。
