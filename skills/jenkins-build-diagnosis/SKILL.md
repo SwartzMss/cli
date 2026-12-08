@@ -94,6 +94,7 @@ Interpret build state carefully:
 - `result: ABORTED` means the Build was aborted; do not assume a code defect.
 - A missing `lastBuild` means no build reference was returned; do not invent a build number.
 - Jenkins may return HTTP 403 for invalid credentials or insufficient permissions. Treat `JENKINS_AUTH_OR_PERMISSION_DENIED` as ambiguous until URL, credentials, and permissions have been checked.
+- `JENKINS_RESOURCE_NOT_FOUND` means the configured instance did not resolve the requested Job or Build. Verify the base URL/context path and the full folder/job name before concluding that the resource was deleted.
 
 ## Diagnosis method
 

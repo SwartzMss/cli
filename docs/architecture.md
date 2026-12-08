@@ -45,7 +45,8 @@ src/
 │   │   ├── execute.ts
 │   │   └── domains/
 │   │       ├── system.ts
-│   │       └── gitlab.ts
+│   │       ├── gitlab.ts
+│   │       └── jenkins.ts
 │   ├── handlers/
 │   │   ├── system/
 │   │   │   └── status.ts
@@ -177,7 +178,7 @@ services/ 仅在出现可复用的跨 API 领域编排时创建
 - HTTP 默认使用 Node.js 原生 fetch。
 - 请求超时由根钩子统一配置，也允许单次请求覆盖。
 - 自动重试只允许幂等方法；写入类 POST / PATCH / DELETE 不自动重试，避免重复副作用。
-- 认证通过可注入的 AuthProvider 提供，不在 Handler 或 Service 中直接读取 Token。
+- 认证由平台 API 配置或可注入的 AuthProvider 提供，不在 Handler 或 Service 中直接读取 Token。
 - 代理配置尚未实现；内网环境确认需要代理后，再增加统一代理适配。
 
 本机 Runtime 不属于远端 API，不需要经过 HTTP 客户端或 API 响应 Schema。

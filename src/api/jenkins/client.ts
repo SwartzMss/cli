@@ -77,10 +77,30 @@ function getRequestOptions(context: CliContext) {
 }
 
 function normalizeJenkinsError(error: unknown): never {
+  const status = error instanceof CliError
+    ? error.details as { status?: number } | undefined
+    : undefined;
+
+  if (
+    error instanceof CliError &&
+    error.code === "HTTP_REQUEST_FAILED" &&
+    status?.status === 404
+  ) {
+    throw new CliError(
+      "JENKINS_RESOURCE_NOT_FOUND",
+      "The Jenkins Job or Build could not be found at the configured instance.",
+      {
+        hint: "Verify the Jenkins base URL and context path, the full folder/job name, and the build number.",
+        details: { status: 404 },
+        exitCode: 4,
+      },
+    );
+  }
+
   if (
     error instanceof CliError &&
     error.code === "PERMISSION_DENIED" &&
-    (error.details as { status?: number } | undefined)?.status === 403
+    status?.status === 403
   ) {
     throw new CliError(
       "JENKINS_AUTH_OR_PERMISSION_DENIED",

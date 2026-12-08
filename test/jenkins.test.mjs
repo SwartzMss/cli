@@ -273,3 +273,21 @@ test("Jenkins rejects unsupported recent-build and log-tail limits", async () =>
   assert.equal(badTail.status, 2);
   assert.equal(JSON.parse(badTail.stdout).error.code, "INVALID_ARGUMENT");
 });
+
+test("Jenkins HTTP 404 reports a missing Job or Build without leaking response text", async () => {
+  await withServer((_request, response) => {
+    response.writeHead(404, { "content-type": "text/plain" });
+    response.end("internal proxy detail");
+  }, async (baseUrl) => {
+    const result = await runCli(
+      ["--json", "jenkins", "job", "get", "missing/job"],
+      jenkinsEnv(baseUrl),
+    );
+
+    assert.equal(result.status, 4);
+    const envelope = JSON.parse(result.stdout);
+    assert.equal(envelope.error.code, "JENKINS_RESOURCE_NOT_FOUND");
+    assert.match(envelope.error.hint, /folder\/job name/);
+    assert.doesNotMatch(result.stdout, /internal proxy detail/);
+  });
+});
