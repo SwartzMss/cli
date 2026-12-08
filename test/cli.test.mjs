@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 
-const cliPath = fileURLToPath(new URL("../dist/swartz.js", import.meta.url));
+const cliPath = fileURLToPath(new URL("../dist/cli.js", import.meta.url));
 
 function runCli(args) {
   return spawnSync(process.execPath, [cliPath, ...args], {

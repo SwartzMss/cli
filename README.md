@@ -24,13 +24,13 @@ npm run check
 
 ```bash
 # 人类可读输出
-node dist/swartz.js system status
+node dist/cli.js system status
 
 # Agent / 脚本使用单行 JSON
-node dist/swartz.js --json system status
+node dist/cli.js --json system status
 
 # 调整 HTTP 请求超时
-node dist/swartz.js --timeout 30000 --json system status
+node dist/cli.js --timeout 30000 --json system status
 ```
 
 JSON 模式下，最终结果写入 stdout 且只占一行；进度事件写入 stderr，不会污染管道中的 JSON。
@@ -39,7 +39,7 @@ JSON 模式下，最终结果写入 stdout 且只占一行；进度事件写入 
 
 ```text
 src/
-├── swartz.ts                 可执行入口
+├── cli.ts                    可执行入口
 ├── cli/
 │   ├── index.ts              根命令、全局选项、根钩子
 │   ├── commands/              命令域目录与懒加载注册

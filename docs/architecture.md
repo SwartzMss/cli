@@ -34,7 +34,7 @@ Node.js 18.19+ 是当前内网部署的兼容基线。Node.js 18 已结束官方
 
 ```text
 src/
-├── swartz.ts
+├── cli.ts
 ├── cli/
 │   ├── index.ts
 │   ├── context.ts
@@ -78,7 +78,7 @@ services/ 仅在出现可复用的跨 API 领域编排时创建
 
 | 层 | 目录 | 职责 | 不应该做的事 |
 | --- | --- | --- | --- |
-| 入口 | `src/swartz.ts` | 启动 CLI | 放命令和业务逻辑 |
+| 入口 | `src/cli.ts` | 启动 CLI | 放命令和业务逻辑 |
 | 命令层 | `src/cli/commands/<domain>` | 定义命令、参数和路由 | 写平台请求和复杂业务流程 |
 | 处理层 | `src/cli/handlers/<domain>` | 校验入参、调用 Runtime / API / Service、组织结果 | 堆积跨多个 API 的长流程 |
 | 编排层 | `src/services/<domain>`（可选） | 沉淀跨 API 的可复用领域流程 | 直接输出终端文本、反向依赖 CLI |
@@ -93,7 +93,7 @@ services/ 仅在出现可复用的跨 API 领域编排时创建
 以 `swartz --json system status` 为例：
 
 1. **启动和按需加载命令域**
-   - `src/swartz.ts` 检查 Node.js 运行环境并进入 CLI。
+   - `src/cli.ts` 检查 Node.js 运行环境并进入 CLI。
    - `src/cli/index.ts` 根据全局选项识别第一个命令域。
    - `src/cli/commands/register.ts` 只动态加载被选中的命令域；根帮助仅使用轻量域描述。
 2. **根钩子统一处理**
