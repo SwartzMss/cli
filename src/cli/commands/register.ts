@@ -28,7 +28,7 @@ export async function registerSelectedDomain(
   program: Command,
   name: string,
 ): Promise<boolean> {
-  if (!(name in domains)) {
+  if (!Object.hasOwn(domains, name)) {
     registerDomainHelp(program);
     return false;
   }
