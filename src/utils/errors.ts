@@ -18,10 +18,10 @@ export interface CliErrorOptions {
 export class CliError extends Error {
   readonly code: string;
   readonly exitCode: number;
-  readonly hint?: string;
-  readonly authCommand?: string;
-  readonly retryable?: boolean;
-  readonly details?: unknown;
+  readonly hint: string | undefined;
+  readonly authCommand: string | undefined;
+  readonly retryable: boolean | undefined;
+  readonly details: unknown;
 
   constructor(code: string, message: string, options: CliErrorOptions = {}) {
     super(message);
