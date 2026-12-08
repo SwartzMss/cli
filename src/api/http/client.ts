@@ -13,6 +13,12 @@ export interface HttpRequestOptions extends Omit<RequestInit, "signal"> {
   authCommand?: string;
 }
 
+export interface JsonResponse<T> {
+  readonly data: T;
+  readonly headers: Headers;
+  readonly status: number;
+}
+
 function delay(milliseconds: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, milliseconds));
 }
@@ -36,11 +42,11 @@ function normalizeNetworkError(error: unknown): CliError {
   );
 }
 
-export async function requestJson<T>(
+export async function requestJsonWithMetadata<T>(
   url: string,
   schema: z.ZodType<T>,
   options: HttpRequestOptions = {},
-): Promise<T> {
+): Promise<JsonResponse<T>> {
   const {
     timeoutMs,
     retries,
@@ -60,7 +66,7 @@ export async function requestJson<T>(
   if (authProvider) {
     const token = await authProvider.getAccessToken();
     if (!token) throw createAuthRequiredError(authCommand);
-    headers.set("authorization", `Bearer ${token}`);
+    headers.set("authorization", "Bearer " + token);
   }
 
   for (let attempt = 0; ; attempt += 1) {
@@ -73,8 +79,6 @@ export async function requestJson<T>(
       });
 
       if (!response.ok) {
-        // Consume the response body without copying potentially sensitive
-        // server content into logs or machine-readable error details.
         await response.text().catch(() => "");
 
         if (response.status === 401) {
@@ -104,7 +108,7 @@ export async function requestJson<T>(
 
         throw new CliError(
           "HTTP_REQUEST_FAILED",
-          `HTTP request failed with status ${response.status}.`,
+          "HTTP request failed with status " + response.status + ".",
           {
             hint: "Check the remote service response and retry if appropriate.",
             retryable: RETRYABLE_STATUSES.has(response.status),
@@ -144,7 +148,11 @@ export async function requestJson<T>(
         );
       }
 
-      return parsed.data;
+      return {
+        data: parsed.data,
+        headers: response.headers,
+        status: response.status,
+      };
     } catch (error) {
       const normalized =
         error instanceof CliError ? error : normalizeNetworkError(error);
@@ -161,4 +169,13 @@ export async function requestJson<T>(
       throw normalized;
     }
   }
+}
+
+export async function requestJson<T>(
+  url: string,
+  schema: z.ZodType<T>,
+  options: HttpRequestOptions = {},
+): Promise<T> {
+  const response = await requestJsonWithMetadata(url, schema, options);
+  return response.data;
 }

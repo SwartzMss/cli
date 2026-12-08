@@ -6,6 +6,10 @@ const domains = {
     description: "Inspect the local CLI runtime.",
     load: () => import("./domains/system.js"),
   },
+  gitlab: {
+    description: "Inspect GitLab projects and merge requests.",
+    load: () => import("./domains/gitlab.js"),
+  },
 } as const;
 
 export type CommandDomain = keyof typeof domains;
@@ -20,13 +24,12 @@ export function registerDomainHelp(program: Command): void {
       .command(name)
       .description(descriptor.description);
 
-    // The placeholder action only reports that a subcommand is required.
     setCommandMetadata(command, {
       name,
       access: "read",
     });
     command.action(() => {
-      throw new Error(`A subcommand is required for ${name}.`);
+      throw new Error("A subcommand is required for " + name + ".");
     });
   }
 }

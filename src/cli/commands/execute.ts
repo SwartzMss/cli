@@ -23,16 +23,17 @@ function isWriteExecution(value: unknown): value is {
   );
 }
 
-function attachAction(
+function attachAction<TArgs extends readonly unknown[]>(
   command: Command,
-  handler: (context: CliContext) => Promise<unknown>,
+  handler: (context: CliContext, ...args: TArgs) => Promise<unknown>,
 ): void {
   command.action(async (...args: unknown[]) => {
     const actionCommand = args.at(-1) as Command;
     const context = getCliContext(actionCommand);
+    const actionArgs = args.slice(0, -1) as unknown as TArgs;
 
     try {
-      const result = await handler(context);
+      const result = await handler(context, ...actionArgs);
       if (isWriteExecution(result)) {
         presentSuccess(result.data, context, result.status);
       } else {
@@ -45,14 +46,14 @@ function attachAction(
   });
 }
 
-export function attachCommandAction(
+export function attachCommandAction<TArgs extends readonly unknown[]>(
   command: Command,
-  handler: (context: CliContext) => Promise<unknown>,
+  handler: (context: CliContext, ...args: TArgs) => Promise<unknown>,
 ): void {
   const metadata = getCommandMetadata(command);
   if (metadata.access !== "read") {
     throw new Error(
-      `Write command ${metadata.name} must use attachWriteCommandAction.`,
+      "Write command " + metadata.name + " must use attachWriteCommandAction.",
     );
   }
 
@@ -70,7 +71,7 @@ export function attachWriteCommandAction<TPreview, TResult>(
   const metadata = getCommandMetadata(command);
   if (metadata.access !== "write") {
     throw new Error(
-      `Command ${metadata.name} must declare access: "write".`,
+      'Command ' + metadata.name + ' must declare access: "write".',
     );
   }
 

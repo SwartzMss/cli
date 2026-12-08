@@ -51,6 +51,30 @@ leap-cli --help
 
 JSON 模式下，最终结果写入 stdout 且只占一行；进度事件写入 stderr，不会污染管道中的 JSON。
 
+## GitLab MR 查询
+
+配置 GitLab 实例地址和具有 `read_api` scope 的访问令牌：
+
+```bash
+# 推荐使用 leap-cli 专属变量；也兼容 GITLAB_URL / GITLAB_TOKEN
+export LEAP_CLI_GITLAB_URL="https://gitlab.example.com"
+export LEAP_CLI_GITLAB_TOKEN="<read_api-token>"
+```
+
+支持的只读命令：
+
+```bash
+leap-cli --json gitlab mr get "group/project" 123
+leap-cli --json gitlab mr diff "group/project" 123
+leap-cli --json gitlab mr pipelines "group/project" 123
+leap-cli --json gitlab mr approvals "group/project" 123
+leap-cli --json gitlab mr discussions "group/project" 123
+```
+
+项目参数可以使用 GitLab Project ID 或完整路径（包含嵌套 group）。MR IID 是项目内的数字编号，不是全局 MR ID。
+
+仓库内提供 `skills/gitlab-mr-review`，用于指导 Agent 组合上述命令完成 MR 评审。Skill 随 npm 包分发，但 npm 安装不会自动注册到特定 Agent；需要按所用 Agent 的 Skill 目录规范安装或复制。
+
 ## 架构
 
 ```text
@@ -63,6 +87,7 @@ src/
 │   └── hooks/                 全局前置检查
 ├── runtime/                   本机运行时能力
 ├── api/
+│   ├── gitlab/                 GitLab REST API 与响应模型
 │   └── http/                  远端平台请求基础能力
 ├── services/                  可选：跨 API 的可复用领域编排
 ├── auth/                      认证提供者接口
@@ -80,4 +105,4 @@ docs/                           架构与调用链说明
 
 ## 当前实现边界
 
-当前提供 `system status` 作为命令调用示例。该命令读取本机 Node.js 运行时信息，不依赖外部业务服务。通用 HTTP、认证 Provider、Zod 响应校验和写操作预览策略已建立基础能力；具体业务域和真实认证流程按实际需求增加。
+当前包含本机 `system status` 和 GitLab MR 只读查询。GitLab 首批能力覆盖 MR 详情、Diff、Pipeline、审批状态和讨论线程。认证通过环境变量提供，API 响应由 Zod 校验；目前不包含 MR 创建、审批、合并、Pipeline 重试或其他写操作。
