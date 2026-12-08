@@ -102,3 +102,21 @@ test("missing auth token returns an actionable authentication error", async () =
       error.toPayload().authCommand === "swartz auth login",
   );
 });
+
+test("HTTP 401 includes the configured authentication recovery command", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response("unauthorized", { status: 401 });
+
+  try {
+    await assert.rejects(
+      requestJson("https://example.invalid/private", responseSchema, {
+        authCommand: "swartz auth login",
+      }),
+      (error) =>
+        error.code === "AUTH_REQUIRED" &&
+        error.toPayload().authCommand === "swartz auth login",
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
