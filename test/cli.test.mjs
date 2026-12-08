@@ -15,7 +15,7 @@ test("CLI exposes root and selected-domain help plus version", () => {
   const help = runCli(["--help"]);
   assert.equal(help.status, 0);
   assert.match(help.stdout, /system/);
-  assert.match(help.stdout, /^Usage: cli\b/m);
+  assert.match(help.stdout, /^Usage: leap-cli\b/m);
   assert.doesNotMatch(help.stdout, /--verbose/);
 
   const domainHelp = runCli(["system", "--help"]);
@@ -35,7 +35,7 @@ test("system status emits one JSON envelope to stdout and progress to stderr", (
   const payload = JSON.parse(result.stdout);
   assert.equal(payload.status, "success");
   assert.equal(payload.error, null);
-  assert.equal(payload.data.application, "swartz-cli");
+  assert.equal(payload.data.application, "leap-cli");
   assert.equal(payload.context.command, "system status");
   assert.equal(payload.context.mode, "json");
 
@@ -67,5 +67,5 @@ test("JSON parse errors use the same one-line stdout envelope", () => {
   assert.equal(payload.status, "error");
   assert.equal(payload.data, null);
   assert.equal(payload.error.code, "INVALID_ARGUMENTS");
-  assert.match(payload.error.hint, /cli --help/);
+  assert.match(payload.error.hint, /leap-cli --help/);
 });

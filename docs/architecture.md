@@ -1,8 +1,8 @@
-# swartz_cli 架构说明
+# leap-cli 架构说明
 
 ## 1. 项目定位
 
-swartz_cli 是面向开发者和 AI Agent 的统一命令行工具，负责将内部研发平台的常用访问能力收敛到一个命令入口。
+leap-cli 是面向开发者和 AI Agent 的统一命令行工具，负责将内部研发平台的常用访问能力收敛到一个命令入口。
 
 核心原则：
 
@@ -90,7 +90,7 @@ services/ 仅在出现可复用的跨 API 领域编排时创建
 
 ## 4. 命令调用链
 
-以 `cli --json system status` 为例：
+以 `leap-cli --json system status` 为例：
 
 1. **启动和按需加载命令域**
    - `src/cli.ts` 检查 Node.js 运行环境并进入 CLI。
@@ -176,7 +176,7 @@ services/ 仅在出现可复用的跨 API 领域编排时创建
 失败：
 
 ```json
-{"status":"error","data":null,"error":{"code":"AUTH_REQUIRED","message":"Authentication is required.","hint":"Authenticate and retry.","authCommand":"cli auth login"},"context":{"requestId":"...","command":"system status","mode":"json"}}
+{"status":"error","data":null,"error":{"code":"AUTH_REQUIRED","message":"Authentication is required.","hint":"Authenticate and retry.","authCommand":"leap-cli auth login"},"context":{"requestId":"...","command":"system status","mode":"json"}}
 ```
 
 约束：

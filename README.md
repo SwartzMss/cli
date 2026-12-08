@@ -1,4 +1,4 @@
-# swartz_cli
+# leap-cli
 
 面向开发者与 AI Agent 的轻量命令行工具。
 
@@ -11,6 +11,22 @@
 
 Node.js 18 是当前内网部署的兼容基线；由于 Node.js 18 已结束官方维护，后续应在内网基础环境允许时升级到受支持的 LTS 版本。
 
+## 安装
+
+本项目面向内网使用。发布到内部 npm Registry 后，在已配置内部 Registry 的环境中安装：
+
+```bash
+npm install -g leap-cli
+```
+
+如果需要从源码仓库本地安装：
+
+```bash
+npm install -g .
+```
+
+npm 包名和安装后的命令名均为 `leap-cli`，实际执行入口为 `dist/cli.js`。
+
 ## 本地开发
 
 ```bash
@@ -20,23 +36,17 @@ npm run check
 
 ## 使用
 
-在仓库根目录安装本地 CLI：
-
-```bash
-npm install -g .
-```
-
-安装后，工程师和 Agent 使用同一个 `cli` 命令。全局选项放在第一个命令域之前：
+工程师和 Agent 使用同一个 `leap-cli` 命令。全局选项放在第一个命令域之前：
 
 ```bash
 # 人类可读输出
-cli system status
+leap-cli system status
 
 # Agent / 脚本使用单行 JSON
-cli --json system status
+leap-cli --json system status
 
 # 查看命令帮助
-cli --help
+leap-cli --help
 ```
 
 JSON 模式下，最终结果写入 stdout 且只占一行；进度事件写入 stderr，不会污染管道中的 JSON。

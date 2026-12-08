@@ -4,7 +4,7 @@ description: "说明该能力做什么、何时使用，以及明确不适用的
 metadata:
   requires:
     bins:
-      - cli
+      - leap-cli
 ---
 
 # <能力名称>
@@ -28,7 +28,7 @@ metadata:
 调用 CLI 时优先使用 JSON 模式：
 
 ```bash
-cli --json <domain> <action>
+leap-cli --json <domain> <action>
 ```
 
 解析 `status`、`data` 和 `error` 字段。失败时优先按照 `error.hint` 和 `error.authCommand` 恢复。
