@@ -110,7 +110,11 @@ export async function runCli(
   } catch (error) {
     if (isHelpOrVersionExit(error)) return;
 
-    presentError(error, activeContext);
+    const errorContext = createCliContext(
+      program.opts() as Record<string, unknown>,
+      activeContext.command,
+    );
+    presentError(error, errorContext);
     process.exitCode = toCliError(error).exitCode;
   }
 }
