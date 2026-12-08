@@ -1,4 +1,5 @@
 import type { Command } from "commander";
+import { setCommandMetadata } from "./metadata.js";
 
 const domains = {
   system: {
@@ -15,12 +16,18 @@ export type CommandDomain = keyof typeof domains;
  */
 export function registerDomainHelp(program: Command): void {
   for (const [name, descriptor] of Object.entries(domains)) {
-    program
+    const command = program
       .command(name)
-      .description(descriptor.description)
-      .action(() => {
-        throw new Error(`A subcommand is required for ${name}.`);
-      });
+      .description(descriptor.description);
+
+    // The placeholder action only reports that a subcommand is required.
+    setCommandMetadata(command, {
+      name,
+      access: "read",
+    });
+    command.action(() => {
+      throw new Error(`A subcommand is required for ${name}.`);
+    });
   }
 }
 
