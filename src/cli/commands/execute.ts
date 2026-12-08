@@ -7,6 +7,7 @@ import {
 } from "../../utils/safety/write.js";
 import type { CliContext } from "../context.js";
 import { getCliContext } from "../context-store.js";
+import { getCommandMetadata } from "./metadata.js";
 
 function isWriteExecution(value: unknown): value is {
   kind: "write-execution";
@@ -48,20 +49,37 @@ export function attachCommandAction(
   command: Command,
   handler: (context: CliContext) => Promise<unknown>,
 ): void {
+  const metadata = getCommandMetadata(command);
+  if (metadata.access !== "read") {
+    throw new Error(
+      `Write command ${metadata.name} must use attachWriteCommandAction.`,
+    );
+  }
+
   attachAction(command, handler);
 }
 
 /**
- * Write handlers return a preview/commit pair. The shared wrapper, not the
- * handler, decides whether commit is allowed.
+ * Write handlers return a preview/commit pair. The shared wrapper reads the
+ * command's declared policy and decides whether commit is allowed.
  */
 export function attachWriteCommandAction<TPreview, TResult>(
   command: Command,
   handler: (context: CliContext) => Promise<WriteOperation<TPreview, TResult>>,
-  policy: "confirm" | "deny" = "confirm",
 ): void {
+  const metadata = getCommandMetadata(command);
+  if (metadata.access !== "write") {
+    throw new Error(
+      `Command ${metadata.name} must declare access: "write".`,
+    );
+  }
+
   attachAction(command, async (context) => {
     const operation = await handler(context);
-    return executeWrite(context, operation, policy);
+    return executeWrite(
+      context,
+      operation,
+      metadata.writePolicy ?? "confirm",
+    );
   });
 }
