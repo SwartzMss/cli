@@ -18,7 +18,7 @@ function delay(milliseconds: number): Promise<void> {
 }
 
 function normalizeNetworkError(error: unknown): CliError {
-  const message = error instanceof Error ? error.message : String(error);
+  const errorName = error instanceof Error ? error.name : "UnknownError";
   const timedOut =
     error instanceof Error &&
     (error.name === "TimeoutError" || error.name === "AbortError");
@@ -31,7 +31,7 @@ function normalizeNetworkError(error: unknown): CliError {
         ? "Increase --timeout or check remote service latency."
         : "Check network connectivity, DNS, proxy configuration, and the remote service.",
       retryable: true,
-      details: { cause: message },
+      details: { causeType: errorName },
     },
   );
 }
@@ -73,20 +73,42 @@ export async function requestJson<T>(
       });
 
       if (!response.ok) {
-        const body = await response.text().catch(() => "");
+        // Consume the response body without copying potentially sensitive
+        // server content into logs or machine-readable error details.
+        await response.text().catch(() => "");
+
+        if (response.status === 401) {
+          throw new CliError(
+            "AUTH_REQUIRED",
+            "The API rejected the current authentication credentials.",
+            {
+              hint: "Refresh or configure the service credentials and retry.",
+              ...(authCommand ? { authCommand } : {}),
+              details: { status: response.status },
+              exitCode: 4,
+            },
+          );
+        }
+
+        if (response.status === 403) {
+          throw new CliError(
+            "PERMISSION_DENIED",
+            "The authenticated account does not have permission for this operation.",
+            {
+              hint: "Check the account role and resource permissions.",
+              details: { status: response.status },
+              exitCode: 4,
+            },
+          );
+        }
+
         throw new CliError(
           "HTTP_REQUEST_FAILED",
           `HTTP request failed with status ${response.status}.`,
           {
-            hint:
-              response.status === 401 || response.status === 403
-                ? "Check the account credentials and access permissions."
-                : "Check the remote service response and retry if appropriate.",
+            hint: "Check the remote service response and retry if appropriate.",
             retryable: RETRYABLE_STATUSES.has(response.status),
-            details: {
-              status: response.status,
-              body: body.slice(0, 500),
-            },
+            details: { status: response.status },
             exitCode: 5,
           },
         );
