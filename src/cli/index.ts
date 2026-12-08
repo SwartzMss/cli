@@ -3,7 +3,10 @@ import { Command } from "commander";
 import { createCliContext } from "./context.js";
 import { setCliContext } from "./context-store.js";
 import { getCommandMetadata } from "./commands/metadata.js";
-import { registerCommands } from "./commands/register.js";
+import {
+  registerDomainHelp,
+  registerSelectedDomain,
+} from "./commands/register.js";
 import { runRootHooks } from "./hooks/root.js";
 import { presentError } from "../presenters/index.js";
 import { toCliError } from "../utils/errors.js";
@@ -15,6 +18,15 @@ const packageInfo = require("../../package.json") as {
   description?: string;
 };
 
+const GLOBAL_FLAGS = new Set([
+  "--json",
+  "--text",
+  "--yes",
+  "--dry-run",
+  "--verbose",
+]);
+const GLOBAL_VALUE_OPTIONS = new Set(["--timeout"]);
+
 function isHelpOrVersionExit(error: unknown): boolean {
   if (error === null || typeof error !== "object" || !("code" in error)) {
     return false;
@@ -24,6 +36,26 @@ function isHelpOrVersionExit(error: unknown): boolean {
     error.code === "commander.helpDisplayed" ||
     error.code === "commander.version"
   );
+}
+
+function resolveSelectedDomain(argv: readonly string[]): string | undefined {
+  for (let index = 0; index < argv.length; index += 1) {
+    const argument = argv[index];
+
+    if (GLOBAL_FLAGS.has(argument)) continue;
+
+    if (GLOBAL_VALUE_OPTIONS.has(argument)) {
+      index += 1;
+      continue;
+    }
+
+    if (argument.startsWith("--timeout=")) continue;
+    if (argument.startsWith("-")) continue;
+
+    return argument;
+  }
+
+  return undefined;
 }
 
 function inferCommand(argv: readonly string[]): string {
@@ -54,7 +86,12 @@ export async function runCli(
       .option("--verbose", "Include additional diagnostic information.")
       .exitOverride();
 
-    registerCommands(program);
+    const selectedDomain = resolveSelectedDomain(argv);
+    if (selectedDomain) {
+      await registerSelectedDomain(program, selectedDomain);
+    } else {
+      registerDomainHelp(program);
+    }
 
     program.hook("preAction", async (_rootCommand, actionCommand) => {
       const metadata = getCommandMetadata(actionCommand);
