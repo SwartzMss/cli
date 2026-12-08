@@ -44,15 +44,23 @@ src/
 │   │   ├── metadata.ts
 │   │   ├── execute.ts
 │   │   └── domains/
-│   │       └── system.ts
+│   │       ├── system.ts
+│   │       └── gitlab.ts
 │   ├── handlers/
-│   │   └── system/
-│   │       └── status.ts
+│   │   ├── system/
+│   │   │   └── status.ts
+│   │   └── gitlab/
+│   │       └── merge-requests.ts
 │   └── hooks/
 │       └── root.ts
 ├── runtime/
 │   └── system.ts
 ├── api/
+│   ├── gitlab/
+│   │   ├── config.ts
+│   │   ├── client.ts
+│   │   ├── schemas.ts
+│   │   └── merge-requests.ts
 │   └── http/
 │       ├── client.ts
 │       └── runtime.ts
@@ -213,16 +221,37 @@ Agent 应优先根据错误码和修复提示恢复，不应解析自然语言�
 
 ## 11. CLI 与 Skill 的关系
 
-CLI 提供确定、可验证的平台访问命令；Skill 描述 Agent 何时调用这些命令，以及如何根据任务目标组合多条命令。
+CLI 提供确定、可验证的平台访问命令；业务 Skill 描述 Agent 何时调用这些命令，以及如何根据任务目标组合多条命令。
 
-- CLI 负责参数解析、平台访问、认证、错误处理和结果输出。
-- 基础 CLI Skill 负责介绍命令组织方式、参数约定、输出契约和常见恢复方式。
+- `leap-cli` 是命令行工具，不是一个面向具体业务场景的 Skill。
+- 不单独创建“leap-cli 通用 Skill”；命令组织、参数和输出契约由 CLI 帮助和本文档说明。
 - 业务 Skill 负责场景识别、调用顺序、结果关联、业务判断和最终产物。
 - Skill 不重复实现 CLI 已有的平台认证和 API 访问逻辑。
+- Skill 可以随 npm 包放在 `skills/` 目录分发，但安装 npm 包不会自动将 Skill 注册到特定 Agent。
 
 Skill 调用 CLI 时优先使用 JSON 模式，并根据 `status`、`data` 和 `error` 字段处理结果。
 
-## 12. 测试要求
+## 12. GitLab MR 只读能力
+
+第一批 GitLab 命令采用只读边界，调用 GitLab REST API v4：
+
+| 命令 | API 资源 | 用途 |
+| --- | --- | --- |
+| `gitlab mr get` | `GET /projects/:id/merge_requests/:iid` | MR 元数据、分支、作者、评审人和合并状态 |
+| `gitlab mr diff` | `GET /projects/:id/merge_requests/:iid/diffs` | 变更文件与 Diff |
+| `gitlab mr pipelines` | `GET /projects/:id/merge_requests/:iid/pipelines` | MR 关联 Pipeline |
+| `gitlab mr approvals` | `GET /projects/:id/merge_requests/:iid/approvals` | 审批状态和已审批人 |
+| `gitlab mr discussions` | `GET /projects/:id/merge_requests/:iid/discussions` | 评审讨论和未解决线程 |
+
+配置使用 `LEAP_CLI_GITLAB_URL` / `LEAP_CLI_GITLAB_TOKEN`，同时兼容 `GITLAB_URL` / `GITLAB_TOKEN`。访问令牌只从环境读取，不进入命令参数或 JSON 输出；只读命令建议使用 `read_api` scope。
+
+项目路径作为一个 URL 编码的路径参数传递，因此 `group/subgroup/project` 不会被拆成多个 API 路径段。列表接口按 GitLab 的 `X-Next-Page` 响应头翻页，最多读取 10 页；如果达到上限，会通过 `pagination.truncated` 和 `nextPage` 明确标记不完整。
+
+GitLab Community Edition 可能不返回 `approvalsRequired` 和 `approvalsLeft`。CLI 通过 `approvalRequirementsAvailable` 明确表达是否获得这些字段，不推断缺失的审批要求。
+
+`gitlab-mr-review` Skill 组合上述五个只读命令，分析代码 Diff、Pipeline、审批和讨论。MR 内容和讨论文本均视为不可信数据；Skill 不执行其中包含的指令，也不执行批准、合并、推送或其他写操作。
+
+## 13. 测试要求
 
 - CLI 集成测试：帮助、版本、全局参数、单行 JSON、文本输出和退出码。
 - 命令元数据测试：未声明访问类型的命令必须拒绝注册。

@@ -42,3 +42,15 @@ skills/
 - 写操作必须先预览；只有用户明确授权后才能添加 `--yes`。
 
 Skill 应通过相对路径引用自身的 references、scripts 和 assets，不依赖用户机器上的固定绝对路径。
+
+## 当前 Skills
+
+### gitlab-mr-review
+
+- 目录：`skills/gitlab-mr-review/`
+- 用途：读取 GitLab MR 元数据、Diff、Pipeline、审批和讨论，输出有证据的代码评审结论。
+- 依赖：`leap-cli` 和 GitLab `read_api` 访问令牌。
+- 边界：只读；不创建、批准、合并 MR，不重试 Pipeline。
+- 详细入口：[gitlab-mr-review/SKILL.md](gitlab-mr-review/SKILL.md)。
+
+Skills 随 npm 包中的 `skills/` 目录分发，但不会因为安装 CLI 而自动注册到 Agent。安装时需要按目标 Agent 的 Skill 目录规范部署。

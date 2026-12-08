@@ -13,6 +13,12 @@ export interface HttpRequestOptions extends Omit<RequestInit, "signal"> {
   authCommand?: string;
 }
 
+export interface JsonResponse<T> {
+  readonly data: T;
+  readonly headers: Headers;
+  readonly status: number;
+}
+
 function delay(milliseconds: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, milliseconds));
 }
@@ -36,11 +42,11 @@ function normalizeNetworkError(error: unknown): CliError {
   );
 }
 
-export async function requestJson<T>(
+export async function requestJsonWithMetadata<T>(
   url: string,
   schema: z.ZodType<T>,
   options: HttpRequestOptions = {},
-): Promise<T> {
+): Promise<JsonResponse<T>> {
   const {
     timeoutMs,
     retries,
@@ -144,7 +150,11 @@ export async function requestJson<T>(
         );
       }
 
-      return parsed.data;
+      return {
+        data: parsed.data,
+        headers: response.headers,
+        status: response.status,
+      };
     } catch (error) {
       const normalized =
         error instanceof CliError ? error : normalizeNetworkError(error);
@@ -161,4 +171,13 @@ export async function requestJson<T>(
       throw normalized;
     }
   }
+}
+
+export async function requestJson<T>(
+  url: string,
+  schema: z.ZodType<T>,
+  options: HttpRequestOptions = {},
+): Promise<T> {
+  const response = await requestJsonWithMetadata(url, schema, options);
+  return response.data;
 }
