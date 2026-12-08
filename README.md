@@ -2,12 +2,14 @@
 
 面向开发者与 AI Agent 的轻量命令行工具。
 
-项目采用 **TypeScript + Node.js 20+**。CLI、处理层、Service、API 和 Skill 各自承担明确职责；同一条命令同时服务终端用户和 Agent。
+项目采用 **TypeScript + Node.js**。CLI 提供确定、可组合的平台访问能力；Skill 负责识别任务场景并组合 CLI 命令。工程师和 Agent 使用同一套命令与输出契约。
 
 ## 环境要求
 
-- Node.js 20 或更高版本
+- Node.js 18.19.0 或更高版本
 - npm
+
+Node.js 18 是当前内网部署的兼容基线；由于 Node.js 18 已结束官方维护，后续应在内网基础环境允许时升级到受支持的 LTS 版本。
 
 ## 本地开发
 
@@ -41,13 +43,15 @@ src/
 ├── cli/
 │   ├── index.ts              根命令、全局选项、根钩子
 │   ├── commands/              命令域目录与懒加载注册
-│   ├── handlers/              参数校验、调用 Service、组织结果
+│   ├── handlers/              命令处理与结果组织
 │   └── hooks/                 全局前置检查
-├── services/                  跨 API 业务编排
-├── api/                       HTTP 客户端、接口和 Zod Schema
+├── runtime/                   本机运行时能力
+├── api/
+│   └── http/                  远端平台请求基础能力
+├── services/                  可选：跨 API 的可复用领域编排
 ├── auth/                      认证提供者接口
 ├── presenters/                JSON / text 统一输出
-└── utils/                      错误、安全策略、进程和运行时工具
+└── utils/                      错误、安全策略和进程工具
 
 skills/                         Agent Skills
 skill-template/                 Skill 模板
@@ -60,4 +64,4 @@ docs/                           架构与调用链说明
 
 ## 当前实现边界
 
-当前提供 system status 作为完整调用链示例。该命令读取本机 Node.js 运行时信息，不依赖外部业务服务。通用 HTTP、认证 Provider、Zod 响应校验和写操作预览策略已建立基础能力；具体业务域、真实认证流程、MCP Server 和 SDK 将在对应需求明确后实现。
+当前提供 `system status` 作为命令调用示例。该命令读取本机 Node.js 运行时信息，不依赖外部业务服务。通用 HTTP、认证 Provider、Zod 响应校验和写操作预览策略已建立基础能力；具体业务域和真实认证流程按实际需求增加。
