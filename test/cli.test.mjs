@@ -55,3 +55,15 @@ test("global options are accepted before the first command domain", () => {
   assert.equal(result.status, 0, result.stderr);
   assert.equal(JSON.parse(result.stdout).status, "success");
 });
+
+test("JSON parse errors use the same one-line stdout envelope", () => {
+  const result = runCli(["--json", "unknown-domain"]);
+  assert.notEqual(result.status, 0);
+  assert.equal(result.stdout.trim().split(/\r?\n/).length, 1);
+
+  const payload = JSON.parse(result.stdout);
+  assert.equal(payload.status, "error");
+  assert.equal(payload.data, null);
+  assert.equal(payload.error.code, "INVALID_ARGUMENTS");
+  assert.match(payload.error.hint, /swartz --help/);
+});
