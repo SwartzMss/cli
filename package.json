@@ -14,7 +14,7 @@
     "README.md"
   ],
   "engines": {
-    "node": ">=20"
+    "node": ">=18.19.0"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
@@ -24,11 +24,11 @@
     "prepack": "npm run build"
   },
   "dependencies": {
-    "commander": "^14.0.0",
+    "commander": "^13.1.0",
     "zod": "^4.0.0"
   },
   "devDependencies": {
-    "@types/node": "^22.0.0",
+    "@types/node": "^18.19.0",
     "typescript": "^5.7.0"
   }
 }
