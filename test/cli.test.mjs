@@ -15,6 +15,7 @@ test("CLI exposes root and selected-domain help plus version", () => {
   const help = runCli(["--help"]);
   assert.equal(help.status, 0);
   assert.match(help.stdout, /system/);
+  assert.doesNotMatch(help.stdout, /--verbose/);
 
   const domainHelp = runCli(["system", "--help"]);
   assert.equal(domainHelp.status, 0);
