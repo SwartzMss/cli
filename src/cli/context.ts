@@ -8,7 +8,6 @@ export interface CliContext {
   readonly outputMode: OutputMode;
   readonly yes: boolean;
   readonly dryRun: boolean;
-  readonly verbose: boolean;
   readonly timeoutMs: number;
 }
 
@@ -30,7 +29,6 @@ export function createCliContext(
     outputMode: options.json === true ? "json" : "text",
     yes: options.yes === true,
     dryRun: options.dryRun === true,
-    verbose: options.verbose === true,
     timeoutMs,
   };
 }
