@@ -45,10 +45,12 @@ src/
 │   │   ├── execute.ts
 │   │   └── domains/
 │   │       ├── system.ts
-│       └── gitlab.ts
+│   │       └── gitlab.ts
 │   ├── handlers/
-│   │   └── system/
-│   │       └── status.ts
+│   │   ├── system/
+│   │   │   └── status.ts
+│   │   └── gitlab/
+│   │       └── merge-requests.ts
 │   └── hooks/
 │       └── root.ts
 ├── runtime/

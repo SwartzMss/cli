@@ -28,8 +28,9 @@ export function registerDomainHelp(program: Command): void {
       name,
       access: "read",
     });
+    // The placeholder action only reports that a subcommand is required.
     command.action(() => {
-      throw new Error("A subcommand is required for " + name + ".");
+      throw new Error(`A subcommand is required for ${name}.`);
     });
   }
 }

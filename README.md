@@ -22,6 +22,8 @@ npm install -g leap-cli
 如果需要从源码仓库本地安装：
 
 ```bash
+npm install
+npm run build
 npm install -g .
 ```
 
@@ -56,9 +58,13 @@ JSON 模式下，最终结果写入 stdout 且只占一行；进度事件写入 
 配置 GitLab 实例地址和具有 `read_api` scope 的访问令牌：
 
 ```bash
-# 推荐使用 leap-cli 专属变量；也兼容 GITLAB_URL / GITLAB_TOKEN
+# Bash
 export LEAP_CLI_GITLAB_URL="https://gitlab.example.com"
 export LEAP_CLI_GITLAB_TOKEN="<read_api-token>"
+
+# PowerShell
+$env:LEAP_CLI_GITLAB_URL = "https://gitlab.example.com"
+$env:LEAP_CLI_GITLAB_TOKEN = "<read_api-token>"
 ```
 
 支持的只读命令：
@@ -82,7 +88,8 @@ src/
 ├── cli.ts                    可执行入口
 ├── cli/
 │   ├── index.ts              根命令、全局选项、根钩子
-│   ├── commands/              命令域目录与懒加载注册
+│   ├── commands/
+│   │   └── domains/           命令域定义（system、gitlab）
 │   ├── handlers/              命令处理与结果组织
 │   └── hooks/                 全局前置检查
 ├── runtime/                   本机运行时能力

@@ -36,6 +36,7 @@ async function withServer(handler, run) {
   } finally {
     await new Promise((resolve, reject) => {
       server.close((error) => error ? reject(error) : resolve());
+      server.closeAllConnections?.();
     });
   }
 }
@@ -146,6 +147,35 @@ test("GitLab diff command follows pagination and reports complete results", asyn
   });
 
   assert.deepEqual(requestedPages, ["1", "2"]);
+});
+
+
+test("GitLab MR pipelines return status and URL metadata", async () => {
+  await withServer((request, response) => {
+    response.writeHead(200, { "content-type": "application/json" });
+    response.end(JSON.stringify([{
+      id: 88,
+      status: "failed",
+      ref: "feature/bugfix",
+      sha: "deadbeef",
+      web_url: "https://gitlab.example.test/group/project/-/pipelines/88",
+      created_at: "2026-12-08T10:00:00Z",
+      finished_at: "2026-12-08T10:02:00Z",
+      duration: 120,
+    }]));
+  }, async (baseUrl) => {
+    const result = await runCli(
+      ["--json", "gitlab", "mr", "pipelines", "42", "7"],
+      gitLabEnv(baseUrl),
+    );
+
+    assert.equal(result.status, 0, result.stderr);
+    const data = JSON.parse(result.stdout).data;
+    assert.equal(data.pipelines.length, 1);
+    assert.equal(data.pipelines[0].status, "failed");
+    assert.equal(data.pipelines[0].duration, 120);
+    assert.match(data.pipelines[0].webUrl, /pipelines\/88/);
+  });
 });
 
 test("GitLab approvals preserve Community Edition's partial response", async () => {

@@ -66,7 +66,7 @@ export async function requestJsonWithMetadata<T>(
   if (authProvider) {
     const token = await authProvider.getAccessToken();
     if (!token) throw createAuthRequiredError(authCommand);
-    headers.set("authorization", "Bearer " + token);
+    headers.set("authorization", `Bearer ${token}`);
   }
 
   for (let attempt = 0; ; attempt += 1) {
@@ -79,6 +79,8 @@ export async function requestJsonWithMetadata<T>(
       });
 
       if (!response.ok) {
+        // Consume the response body without copying potentially sensitive
+        // server content into logs or machine-readable error details.
         await response.text().catch(() => "");
 
         if (response.status === 401) {
@@ -108,7 +110,7 @@ export async function requestJsonWithMetadata<T>(
 
         throw new CliError(
           "HTTP_REQUEST_FAILED",
-          "HTTP request failed with status " + response.status + ".",
+          `HTTP request failed with status ${response.status}.`,
           {
             hint: "Check the remote service response and retry if appropriate.",
             retryable: RETRYABLE_STATUSES.has(response.status),

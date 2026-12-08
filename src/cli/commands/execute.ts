@@ -53,7 +53,7 @@ export function attachCommandAction<TArgs extends readonly unknown[]>(
   const metadata = getCommandMetadata(command);
   if (metadata.access !== "read") {
     throw new Error(
-      "Write command " + metadata.name + " must use attachWriteCommandAction.",
+`Write command ${metadata.name} must use attachWriteCommandAction.`,
     );
   }
 
@@ -71,7 +71,7 @@ export function attachWriteCommandAction<TPreview, TResult>(
   const metadata = getCommandMetadata(command);
   if (metadata.access !== "write") {
     throw new Error(
-      'Command ' + metadata.name + ' must declare access: "write".',
+`Command ${metadata.name} must declare access: "write".`,
     );
   }
 
