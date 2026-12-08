@@ -18,14 +18,58 @@ const packageInfo = require("../../package.json") as {
   description?: string;
 };
 
-const GLOBAL_FLAGS = new Set([
-  "--json",
-  "--text",
-  "--yes",
-  "--dry-run",
-  "--verbose",
-]);
-const GLOBAL_VALUE_OPTIONS = new Set(["--timeout"]);
+interface GlobalOptionDefinition {
+  readonly flags: string;
+  readonly description: string;
+  readonly takesValue: boolean;
+  readonly defaultValue?: string;
+}
+
+const GLOBAL_OPTIONS: readonly GlobalOptionDefinition[] = [
+  {
+    flags: "--json",
+    description: "Emit one-line JSON for scripts and AI Agents.",
+    takesValue: false,
+  },
+  {
+    flags: "--text",
+    description: "Emit human-readable text (the default).",
+    takesValue: false,
+  },
+  {
+    flags: "--yes",
+    description: "Explicitly confirm write operations.",
+    takesValue: false,
+  },
+  {
+    flags: "--dry-run",
+    description: "Preview write operations without committing.",
+    takesValue: false,
+  },
+  {
+    flags: "--timeout <milliseconds>",
+    description: "HTTP request timeout.",
+    takesValue: true,
+    defaultValue: "20000",
+  },
+];
+
+const GLOBAL_OPTION_LOOKUP = new Map(
+  GLOBAL_OPTIONS.map((option) => [
+    option.flags.split(/[ <]/, 1)[0]!,
+    option.takesValue,
+  ]),
+);
+
+function registerGlobalOptions(program: Command): void {
+  for (const option of GLOBAL_OPTIONS) {
+    if (option.defaultValue !== undefined) {
+      program.option(option.flags, option.description, option.defaultValue);
+    } else {
+      program.option(option.flags, option.description);
+    }
+  }
+}
 
 function isHelpOrVersionExit(error: unknown): boolean {
   if (error === null || typeof error !== "object" || !("code" in error)) {
@@ -38,32 +82,36 @@ function isHelpOrVersionExit(error: unknown): boolean {
   );
 }
 
-function resolveSelectedDomain(argv: readonly string[]): string | undefined {
+function getLeadingCommandWords(argv: readonly string[]): string[] {
+  const words: string[] = [];
+
   for (let index = 0; index < argv.length; index += 1) {
     const argument = argv[index];
     if (argument === undefined) continue;
 
-    if (GLOBAL_FLAGS.has(argument)) continue;
+    const optionName = argument.split("=", 1)[0]!;
+    const takesValue = GLOBAL_OPTION_LOOKUP.get(optionName);
 
-    if (GLOBAL_VALUE_OPTIONS.has(argument)) {
-      index += 1;
+    if (takesValue !== undefined) {
+      if (takesValue && !argument.includes("=")) index += 1;
       continue;
     }
 
-    if (argument.startsWith("--timeout=")) continue;
     if (argument.startsWith("-")) continue;
 
-    return argument;
+    words.push(argument);
+    if (words.length === 2) break;
   }
 
-  return undefined;
+  return words;
+}
+
+function resolveSelectedDomain(argv: readonly string[]): string | undefined {
+  return getLeadingCommandWords(argv)[0];
 }
 
 function inferCommand(argv: readonly string[]): string {
-  return argv
-    .filter((part) => !part.startsWith("-"))
-    .slice(0, 2)
-    .join(" ") || "startup";
+  return getLeadingCommandWords(argv).join(" ") || "startup";
 }
 
 export async function runCli(
@@ -78,14 +126,9 @@ export async function runCli(
     program
       .name("swartz")
       .description(packageInfo.description ?? "Developer CLI")
-      .version(packageInfo.version)
-      .option("--json", "Emit one-line JSON for scripts and AI Agents.")
-      .option("--text", "Emit human-readable text (the default).")
-      .option("--yes", "Explicitly confirm write operations.")
-      .option("--dry-run", "Preview write operations without committing.")
-      .option("--timeout <milliseconds>", "HTTP request timeout.", "20000")
-      .option("--verbose", "Include additional diagnostic information.")
-      .exitOverride();
+      .version(packageInfo.version);
+    registerGlobalOptions(program);
+    program.exitOverride();
 
     const selectedDomain = resolveSelectedDomain(argv);
     if (selectedDomain) {
