@@ -35,7 +35,7 @@ skills/
 
 ## Agent 调用约定
 
-- Skill 调用 CLI 时优先使用 `cli --json <domain> <action>`。
+- Skill 调用 CLI 时优先使用 `leap-cli --json <domain> <action>`。
 - 全局参数必须放在第一个命令域之前。
 - Agent 应读取结构化 Envelope 的 `status`、`data` 和 `error.code`。
 - 遇到错误时优先遵循 `error.hint` 和 `error.authCommand`，不要通过解析错误文本猜测恢复步骤。

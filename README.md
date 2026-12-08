@@ -1,4 +1,4 @@
-# swartz_cli
+# leap-cli
 
 面向开发者与 AI Agent 的轻量命令行工具。
 
@@ -26,17 +26,17 @@ npm run check
 npm install -g .
 ```
 
-安装后，工程师和 Agent 使用同一个 `cli` 命令。全局选项放在第一个命令域之前：
+安装后，工程师和 Agent 使用同一个 `leap-cli` 命令。全局选项放在第一个命令域之前：
 
 ```bash
 # 人类可读输出
-cli system status
+leap-cli system status
 
 # Agent / 脚本使用单行 JSON
-cli --json system status
+leap-cli --json system status
 
 # 查看命令帮助
-cli --help
+leap-cli --help
 ```
 
 JSON 模式下，最终结果写入 stdout 且只占一行；进度事件写入 stderr，不会污染管道中的 JSON。
