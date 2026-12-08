@@ -10,6 +10,10 @@ const domains = {
     description: "Inspect GitLab projects and merge requests.",
     load: () => import("./domains/gitlab.js"),
   },
+  jenkins: {
+    description: "Inspect Jenkins jobs and build results.",
+    load: () => import("./domains/jenkins.js"),
+  },
 } as const;
 
 export type CommandDomain = keyof typeof domains;

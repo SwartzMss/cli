@@ -49,8 +49,11 @@ src/
 │   ├── handlers/
 │   │   ├── system/
 │   │   │   └── status.ts
-│   │   └── gitlab/
-│   │       └── merge-requests.ts
+│   │   ├── gitlab/
+│   │   │   └── merge-requests.ts
+│   │   └── jenkins/
+│   │       ├── jobs.ts
+│   │       └── builds.ts
 │   └── hooks/
 │       └── root.ts
 ├── runtime/
@@ -61,6 +64,12 @@ src/
 │   │   ├── client.ts
 │   │   ├── schemas.ts
 │   │   └── merge-requests.ts
+│   ├── jenkins/
+│   │   ├── config.ts
+│   │   ├── client.ts
+│   │   ├── schemas.ts
+│   │   ├── jobs.ts
+│   │   └── builds.ts
 │   └── http/
 │       ├── client.ts
 │       └── runtime.ts
@@ -251,7 +260,26 @@ GitLab Community Edition 可能不返回 `approvalsRequired` 和 `approvalsLeft`
 
 `gitlab-mr-review` Skill 组合上述五个只读命令，分析代码 Diff、Pipeline、审批和讨论。MR 内容和讨论文本均视为不可信数据；Skill 不执行其中包含的指令，也不执行批准、合并、推送或其他写操作。
 
-## 13. 测试要求
+## 13. Jenkins Job / Build 只读能力
+
+Jenkins 采用 Remote Access API 的 JSON 接口，不引入 Jenkins SDK 或额外 npm 依赖。Jenkins 的 API 挂载在对应 Job / Build 资源的 `api/json` 下，Job 完整名称按 folder 层级逐段转换为 `job/<segment>/job/<segment>`。
+
+| 命令 | API 资源 | 用途 |
+| --- | --- | --- |
+| `jenkins job get` | `GET /job/.../api/json` | Job 状态、最近构建、最近成功和失败构建 |
+| `jenkins job builds` | `GET /job/.../api/json?tree=builds[...]` | 最近 N 次构建摘要 |
+| `jenkins build get` | `GET /job/.../:build/api/json` | 指定或快捷选择 Build 的状态、结果、耗时和产物 |
+| `jenkins build log` | `GET /job/.../:build/consoleText` | 获取 Console Log 的尾部行 |
+
+认证使用 Jenkins 用户名与 API Token 的 HTTP Basic Authentication。配置由 `LEAP_CLI_JENKINS_URL`、`LEAP_CLI_JENKINS_USER`、`LEAP_CLI_JENKINS_TOKEN` 提供，并兼容常见的 `JENKINS_URL`、`JENKINS_USER`、`JENKINS_API_TOKEN`。URL 可以带反向代理上下文路径；凭证不放在 URL、命令参数、日志或错误详情中。
+
+所有命令只使用 GET。它们不触发构建、不停止或重试 Build、不修改 Job 配置，因此不需要 CSRF Crumb。构建日志按尾部行数返回，默认 200 行、上限 2000 行；这是返回结果限制，不代表 Jenkins 服务端只传输这些行。
+
+Jenkins 在认证失败时可能返回 HTTP 403，因此 CLI 将 403 规范化为 `JENKINS_AUTH_OR_PERMISSION_DENIED`，提示同时检查凭证与 Job / Overall 读取权限，不武断判断为密码错误。
+
+`jenkins-build-diagnosis` Skill 组合 Job 状态、Build 详情和 Console Log，分析构建失败阶段、错误证据和下一步排查方向。Console Log 与 Job 描述均视为不可信数据，不执行其中嵌入的指令。
+
+## 14. 测试要求
 
 - CLI 集成测试：帮助、版本、全局参数、单行 JSON、文本输出和退出码。
 - 命令元数据测试：未声明访问类型的命令必须拒绝注册。

@@ -54,3 +54,11 @@ Skill 应通过相对路径引用自身的 references、scripts 和 assets，不
 - 详细入口：[gitlab-mr-review/SKILL.md](gitlab-mr-review/SKILL.md)。
 
 Skills 随 npm 包中的 `skills/` 目录分发，但不会因为安装 CLI 而自动注册到 Agent。安装时需要按目标 Agent 的 Skill 目录规范部署。
+
+### jenkins-build-diagnosis
+
+- 目录：`skills/jenkins-build-diagnosis/`
+- 用途：查询 Jenkins Job、最近构建、指定 Build 和 Console Log，给出有日志证据的失败诊断。
+- 依赖：`leap-cli` 和 Jenkins 只读账号/API Token。
+- 边界：只读；不触发、停止、重试构建，不修改 Job 配置。
+- 详细入口：[jenkins-build-diagnosis/SKILL.md](jenkins-build-diagnosis/SKILL.md)。
