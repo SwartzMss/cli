@@ -47,7 +47,7 @@ test("preview results use the same envelope and a distinct status", () => {
 test("errors include stable code, repair hint, and authentication command", () => {
   const error = new CliError("AUTH_REQUIRED", "Authentication is required.", {
     hint: "Sign in and retry.",
-    authCommand: "swartz auth login",
+    authCommand: "cli auth login",
     retryable: false,
   });
   const envelope = createErrorEnvelope(error, context);
@@ -56,10 +56,10 @@ test("errors include stable code, repair hint, and authentication command", () =
     code: "AUTH_REQUIRED",
     message: "Authentication is required.",
     hint: "Sign in and retry.",
-    authCommand: "swartz auth login",
+    authCommand: "cli auth login",
     retryable: false,
   });
-  assert.match(formatTextError(envelope.error), /swartz auth login/);
+  assert.match(formatTextError(envelope.error), /cli auth login/);
 });
 
 test("text presenter renders a readable summary", () => {

@@ -20,17 +20,23 @@ npm run check
 
 ## 使用
 
-全局选项放在第一个命令域之前：
+在仓库根目录安装本地 CLI：
+
+```bash
+npm install -g .
+```
+
+安装后，工程师和 Agent 使用同一个 `cli` 命令。全局选项放在第一个命令域之前：
 
 ```bash
 # 人类可读输出
-node dist/cli.js system status
+cli system status
 
 # Agent / 脚本使用单行 JSON
-node dist/cli.js --json system status
+cli --json system status
 
-# 调整 HTTP 请求超时
-node dist/cli.js --timeout 30000 --json system status
+# 查看命令帮助
+cli --help
 ```
 
 JSON 模式下，最终结果写入 stdout 且只占一行；进度事件写入 stderr，不会污染管道中的 JSON。

@@ -15,6 +15,7 @@ test("CLI exposes root and selected-domain help plus version", () => {
   const help = runCli(["--help"]);
   assert.equal(help.status, 0);
   assert.match(help.stdout, /system/);
+  assert.match(help.stdout, /^Usage: cli\b/m);
   assert.doesNotMatch(help.stdout, /--verbose/);
 
   const domainHelp = runCli(["system", "--help"]);
@@ -66,5 +67,5 @@ test("JSON parse errors use the same one-line stdout envelope", () => {
   assert.equal(payload.status, "error");
   assert.equal(payload.data, null);
   assert.equal(payload.error.code, "INVALID_ARGUMENTS");
-  assert.match(payload.error.hint, /swartz --help/);
+  assert.match(payload.error.hint, /cli --help/);
 });

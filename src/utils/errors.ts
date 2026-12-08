@@ -64,7 +64,7 @@ export function toCliError(error: unknown): CliError {
         : 2;
 
     return new CliError("INVALID_ARGUMENTS", message, {
-      hint: "Run swartz --help to inspect available commands and global options.",
+      hint: "Run cli --help to inspect available commands and global options.",
       exitCode,
     });
   }
