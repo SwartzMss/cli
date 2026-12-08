@@ -15,6 +15,17 @@ test("runCommand captures successful process output", async () => {
   assert.equal(result.timedOut, false);
 });
 
+test("runCommand reports configured timeouts", async () => {
+  const result = await runCommand(
+    process.execPath,
+    ["-e", "setInterval(() => {}, 1000)"],
+    { timeoutMs: 200 },
+  );
+
+  assert.equal(result.timedOut, true);
+  assert.notEqual(result.exitCode, 0);
+});
+
 test("runCommand returns non-zero exit codes without losing stderr", async () => {
   const result = await runCommand(process.execPath, [
     "-e",
