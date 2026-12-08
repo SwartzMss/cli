@@ -1,0 +1,33 @@
+{
+  "name": "swartz-cli",
+  "version": "0.1.0",
+  "description": "A lightweight, agent-friendly developer CLI.",
+  "type": "module",
+  "bin": {
+    "swartz": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "skills",
+    "skill-template",
+    "docs",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run build && node --test",
+    "check": "npm run typecheck && npm test",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "commander": "^14.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.0"
+  }
+}
