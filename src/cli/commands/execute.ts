@@ -1,24 +1,28 @@
 import type { Command } from "commander";
 import { presentError, presentSuccess } from "../../presenters/index.js";
 import { toCliError } from "../../utils/errors.js";
+import {
+  executeWrite,
+  type WriteOperation,
+} from "../../utils/safety/write.js";
 import type { CliContext } from "../context.js";
 import { getCliContext } from "../context-store.js";
 
-export interface WriteExecution<T = unknown> {
-  readonly status: "preview" | "success";
-  readonly data: T;
-}
-
-function isWriteExecution(value: unknown): value is WriteExecution {
+function isWriteExecution(value: unknown): value is {
+  kind: "write-execution";
+  status: "preview" | "success";
+  data: unknown;
+} {
   if (value === null || typeof value !== "object") return false;
   const candidate = value as Record<string, unknown>;
   return (
+    candidate.kind === "write-execution" &&
     (candidate.status === "preview" || candidate.status === "success") &&
     "data" in candidate
   );
 }
 
-export function attachCommandAction(
+function attachAction(
   command: Command,
   handler: (context: CliContext) => Promise<unknown>,
 ): void {
@@ -37,5 +41,27 @@ export function attachCommandAction(
       presentError(error, context);
       process.exitCode = toCliError(error).exitCode;
     }
+  });
+}
+
+export function attachCommandAction(
+  command: Command,
+  handler: (context: CliContext) => Promise<unknown>,
+): void {
+  attachAction(command, handler);
+}
+
+/**
+ * Write handlers return a preview/commit pair. The shared wrapper, not the
+ * handler, decides whether commit is allowed.
+ */
+export function attachWriteCommandAction<TPreview, TResult>(
+  command: Command,
+  handler: (context: CliContext) => Promise<WriteOperation<TPreview, TResult>>,
+  policy: "confirm" | "deny" = "confirm",
+): void {
+  attachAction(command, async (context) => {
+    const operation = await handler(context);
+    return executeWrite(context, operation, policy);
   });
 }
