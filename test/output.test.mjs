@@ -1,42 +1,70 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { createCliContext } from "../dist/cli/context.js";
 import {
-  formatFailure,
-  formatSuccess,
-  parseOutputFormat,
-} from "../dist/core/output.js";
-import { CliError } from "../dist/core/errors.js";
+  createErrorEnvelope,
+  createSuccessEnvelope,
+  formatJsonEnvelope,
+  formatTextError,
+  formatTextSuccess,
+} from "../dist/presenters/index.js";
+import { CliError } from "../dist/utils/errors.js";
 
-test("JSON success output uses a stable envelope", () => {
-  assert.equal(
-    formatSuccess({ id: "repo-1" }),
-    JSON.stringify({ ok: true, data: { id: "repo-1" } }, null, 2),
+const context = createCliContext({ json: true }, "system status");
+
+test("JSON result is a single compact line with the standard envelope", () => {
+  const envelope = createSuccessEnvelope(
+    { application: "swartz-cli" },
+    context,
   );
-});
+  const output = formatJsonEnvelope(envelope);
 
-test("text success output is readable", () => {
-  assert.equal(
-    formatSuccess({ name: "swartz", version: "0.1.0" }, "text"),
-    "name: swartz\nversion: 0.1.0",
-  );
-});
-
-test("JSON errors preserve code, message, and details", () => {
-  const error = new CliError("NOT_FOUND", "Repository not found", {
-    details: { repository: "owner/name" },
-  });
-
-  assert.deepEqual(JSON.parse(formatFailure(error)), {
-    ok: false,
-    error: {
-      code: "NOT_FOUND",
-      message: "Repository not found",
-      details: { repository: "owner/name" },
+  assert.equal(output.includes("\n"), false);
+  assert.deepEqual(JSON.parse(output), {
+    status: "success",
+    data: { application: "swartz-cli" },
+    error: null,
+    context: {
+      requestId: context.requestId,
+      command: "system status",
+      mode: "json",
     },
   });
 });
 
-test("unknown output formats safely fall back to JSON", () => {
-  assert.equal(parseOutputFormat("yaml"), "json");
+test("preview results use the same envelope and a distinct status", () => {
+  const envelope = createSuccessEnvelope(
+    { changed: false },
+    context,
+    "preview",
+  );
+
+  assert.equal(envelope.status, "preview");
+  assert.equal(envelope.error, null);
+});
+
+test("errors include stable code, repair hint, and authentication command", () => {
+  const error = new CliError("AUTH_REQUIRED", "Authentication is required.", {
+    hint: "Sign in and retry.",
+    authCommand: "swartz auth login",
+    retryable: false,
+  });
+  const envelope = createErrorEnvelope(error, context);
+
+  assert.deepEqual(envelope.error, {
+    code: "AUTH_REQUIRED",
+    message: "Authentication is required.",
+    hint: "Sign in and retry.",
+    authCommand: "swartz auth login",
+    retryable: false,
+  });
+  assert.match(formatTextError(envelope.error), /swartz auth login/);
+});
+
+test("text presenter renders a readable summary", () => {
+  assert.equal(
+    formatTextSuccess({ application: "swartz-cli", version: "0.1.0" }),
+    "Success\napplication: swartz-cli\nversion: 0.1.0",
+  );
 });
