@@ -41,6 +41,7 @@ function isHelpOrVersionExit(error: unknown): boolean {
 function resolveSelectedDomain(argv: readonly string[]): string | undefined {
   for (let index = 0; index < argv.length; index += 1) {
     const argument = argv[index];
+    if (argument === undefined) continue;
 
     if (GLOBAL_FLAGS.has(argument)) continue;
 
