@@ -37,9 +37,11 @@ export function runCommand(
       command,
       [...args],
       {
-        cwd: options.cwd,
-        env: options.env,
-        timeout: options.timeoutMs,
+        ...(options.cwd !== undefined ? { cwd: options.cwd } : {}),
+        ...(options.env !== undefined ? { env: options.env } : {}),
+        ...(options.timeoutMs !== undefined
+          ? { timeout: options.timeoutMs }
+          : {}),
         maxBuffer: options.maxBufferBytes ?? 10 * 1024 * 1024,
         encoding: "utf8",
         windowsHide: true,
@@ -67,15 +69,16 @@ export function runCommand(
         const exitCode =
           typeof processError.code === "number" ? processError.code : null;
         const wasKilled = Boolean(processError.killed);
+        const timedOut = Boolean(options.timeoutMs && wasKilled);
 
-        // execFile reports a numeric code for ordinary non-zero exits.
-        // A killed process with a configured timeout is reported as timed out.
-        if (exitCode !== null || wasKilled) {
+        // Ordinary non-zero exits and configured timeouts are returned as
+        // results. Spawn failures and output-buffer errors remain exceptions.
+        if (exitCode !== null || timedOut) {
           resolve({
             ...resultBase,
             exitCode,
             signal: processError.signal ?? null,
-            timedOut: Boolean(options.timeoutMs && wasKilled),
+            timedOut,
           });
           return;
         }
