@@ -1,6 +1,10 @@
 ---
 name: leap-cli
 description: "leap-cli 通用工具入口：了解工具定位、发现命令、查看帮助、使用全局参数和结构化输出，并调用没有专用业务 Skill 覆盖的基础命令。用户询问 leap-cli 的一般使用方式，或需要发现和执行其他平台命令时使用。GitLab MR 评审优先使用 gitlab-mr-review；Jenkins Job / Build 查询与构建诊断优先使用 jenkins-build-diagnosis。"
+metadata:
+  requires:
+    bins:
+      - leap-cli
 ---
 
 # leap-cli 基础使用

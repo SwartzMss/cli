@@ -46,15 +46,18 @@ src/
 │   │   └── domains/
 │   │       ├── system.ts
 │   │       ├── gitlab.ts
-│   │       └── jenkins.ts
+│   │       ├── jenkins.ts
+│   │       └── skills.ts
 │   ├── handlers/
 │   │   ├── system/
 │   │   │   └── status.ts
 │   │   ├── gitlab/
 │   │   │   └── merge-requests.ts
-│   │   └── jenkins/
-│   │       ├── jobs.ts
-│   │       └── builds.ts
+│   │   ├── jenkins/
+│   │   │   ├── jobs.ts
+│   │   │   └── builds.ts
+│   │   └── skills/
+│   │       └── manager.ts
 │   └── hooks/
 │       └── root.ts
 ├── runtime/
@@ -90,6 +93,10 @@ src/
     └── process/
         └── run-command.ts
 
+skills/                         随 npm 包分发的 Agent Skills
+skill-template/                 Skill 模板
+test/                           自动化测试
+docs/                           架构与调用链说明
 ```
 
 ### 目录职责
@@ -315,3 +322,36 @@ npm run typecheck
 npm test
 npm run check
 ```
+
+
+## 15. TRAE Skill 部署管理
+
+第一阶段只适配 TRAE。Skill 源文件始终维护在仓库根目录的 `skills/`，不复制到 `src/`，也不为不同 Agent 维护多份 Skill 内容。
+
+### TRAE 目录
+
+| 作用域 | 目标目录 |
+| --- | --- |
+| 全局 | Windows：`%USERPROFILE%/.trae-cn/skills/`；macOS / Linux：`~/.trae-cn/skills/` |
+| 项目 | `<workspace>/.trae/skills/` |
+
+项目级安装要求 workspace 已存在。默认使用全局作用域；项目级安装通过 `--scope project` 选择，并可通过 `--workspace` 指定项目根目录。
+
+### 命令与安全边界
+
+| 命令 | 行为 |
+| --- | --- |
+| `leap-cli skills list` | 列出 npm 包内 Skill，以及目标目录中的安装状态 |
+| `leap-cli skills install <name> / --all` | 安装一个或全部随包分发的 Skill |
+| `leap-cli skills update <name> / --all` | 更新由 leap-cli 管理的 Skill |
+| `leap-cli skills uninstall <name> / --all` | 卸载由 leap-cli 管理的 Skill |
+
+- `install`、`update` 和 `uninstall` 都通过统一写操作执行器，默认只预览；只有显式提供全局 `--yes` 才执行，`--dry-run` 优先。
+- 每个已安装 Skill 目录包含一个隐藏的 `.leap-cli-managed.json` 管理标记，记录管理者、Skill 名称和包版本。该文件不属于源 Skill。
+- 安装遇到没有 leap-cli 管理标记的同名目录时拒绝覆盖。
+- 更新和卸载只处理具有合法 leap-cli 管理标记的目录，不触碰用户自行创建或由其他工具管理的 Skill。
+- 更新会替换被管理 Skill 目录的内容；用户不应在该目录中保存需要保留的自定义修改。
+- npm `postinstall` 不自动写入 TRAE 用户目录。CLI 安装与 Skill 部署保持独立，用户显式执行 Skill 管理命令。
+- npm 包的 `files` 已包含根目录 `skills/`，管理器从当前安装包本地读取 Skill，不访问 GitHub 或其他远程服务。
+
+命令域注册位于 `src/cli/commands/domains/skills.ts`；本地文件复制、管理标记和作用域解析位于 `src/cli/handlers/skills/manager.ts`。管理器只依赖 Node.js 内置文件系统、路径和操作系统模块，不新增运行时依赖。

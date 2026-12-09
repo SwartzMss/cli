@@ -65,7 +65,47 @@ CLI 与 Skill 分工明确：CLI 提供确定的命令能力，Skill 指导 Agen
 
 三个 Skill 是独立的同级能力，不是 CLI 的子命令，也不是互相嵌套的 Skill。用户任务匹配专项业务 Skill 时，优先使用对应 Skill；基础 `leap-cli` Skill 不重复实现这些业务流程。
 
-Skill 文件随 npm 包中的 `skills/` 目录分发，但安装 CLI 不会自动将 Skill 注册到特定 Agent。需要按目标 Agent 的 Skill 目录规范分别安装或复制。
+Skill 文件随 npm 包中的 `skills/` 目录分发。当前第一阶段适配 TRAE，安装 CLI 后通过 `leap-cli skills install` 将 Skill 部署到 TRAE 的技能目录。
+
+### TRAE Skill 安装与管理
+
+默认安装到当前用户的 TRAE 全局目录：
+
+- Windows：`%USERPROFILE%/.trae-cn/skills/`
+- macOS / Linux：`~/.trae-cn/skills/`
+
+也可以安装到当前项目的 `.trae/skills/`，项目目录必须已经存在。
+
+```bash
+# 查看包内 Skill 及目标目录中的安装状态
+leap-cli skills list
+
+# 预览安装全部 Skill（默认只预览，不写入）
+leap-cli skills install --all
+
+# 确认后安装全部 Skill
+leap-cli --yes skills install --all
+
+# 安装单个 Skill
+leap-cli --yes skills install gitlab-mr-review
+
+# 安装到项目目录
+leap-cli --yes skills install --all --scope project --workspace .
+
+# 更新由 leap-cli 管理的 Skill
+leap-cli --yes skills update --all
+
+# 卸载由 leap-cli 管理的 Skill
+leap-cli --yes skills uninstall --all
+```
+
+说明：
+
+- `skills install`、`skills update` 和 `skills uninstall` 默认只预览；必须在命令域前添加全局参数 `--yes` 才会执行文件变更，`--dry-run` 始终优先。
+- 默认作用域为 `global`；`--scope project` 使用指定的 `--workspace`，未指定时使用当前工作目录。
+- 安装时不会覆盖已有的同名目录。只有包含 leap-cli 管理标记的 Skill 才能由 `update` 或 `uninstall` 修改或删除。
+- `update` 会替换对应的 leap-cli 管理目录内容；请勿在已安装目录内维护需要保留的本地修改。
+- npm 安装不会自动修改 TRAE 配置目录，Skill 部署由用户显式执行上述命令。
 
 ## GitLab MR 查询
 
@@ -135,8 +175,8 @@ src/
 ├── cli/
 │   ├── index.ts              根命令、全局选项、根钩子
 │   ├── commands/
-│   │   └── domains/           命令域定义（system、gitlab、jenkins）
-│   ├── handlers/              命令处理与结果组织（system、gitlab、jenkins）
+│   │   └── domains/           命令域定义（system、gitlab、jenkins、skills）
+│   ├── handlers/              命令处理与结果组织（system、gitlab、jenkins、skills）
 │   └── hooks/                 全局前置检查
 ├── runtime/                   本机运行时能力
 ├── api/

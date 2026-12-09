@@ -14,6 +14,10 @@ const domains = {
     description: "Inspect Jenkins jobs and build results.",
     load: () => import("./domains/jenkins.js"),
   },
+  skills: {
+    description: "Manage bundled Agent Skills for TRAE.",
+    load: () => import("./domains/skills.js"),
+  },
 } as const;
 
 export type CommandDomain = keyof typeof domains;
@@ -34,7 +38,7 @@ export function registerDomainHelp(program: Command): void {
     });
     // The placeholder action only reports that a subcommand is required.
     command.action(() => {
-      throw new Error(`A subcommand is required for ${name}.`);
+      throw new Error("A subcommand is required for " + name + ".");
     });
   }
 }
