@@ -1,56 +1,56 @@
-# GitLab MR Review Checklist
+# GitLab MR 评审检查清单
 
-Use this checklist against the actual changed code. Apply only the items relevant to the patch.
+针对实际变更的代码执行检查。只应用与当前补丁相关的检查项。
 
-## Correctness and behavior
+## 正确性与行为
 
-- Are conditions, state transitions, and return values correct?
-- Are empty, null, malformed, duplicate, and out-of-range inputs handled?
-- Are error paths consistent with the public contract?
-- Could the change break existing callers, persisted data, or command-line behavior?
-- Are asynchronous operations awaited and failures propagated?
+- 条件判断、状态转换和返回值是否正确？
+- 是否正确处理空值、null、格式错误、重复值和超出范围的输入？
+- 错误处理路径是否符合对外契约？
+- 此次变更是否可能破坏现有调用方、持久化数据或命令行行为？
+- 异步操作是否都已等待，失败是否正确向上传递？
 
-## Security
+## 安全性
 
-- Is authorization checked at the correct resource boundary?
-- Can untrusted input affect paths, commands, queries, or URLs?
-- Are secrets, tokens, personal data, and internal response bodies excluded from logs and errors?
-- Are permission checks enforced by the server rather than trusted to the client?
-- Are unsafe defaults or bypasses introduced?
+- 是否在正确的资源边界执行授权检查？
+- 不可信输入是否可能影响路径、命令、查询或 URL？
+- 日志和错误信息中是否排除了密钥、令牌、个人数据和内部响应正文？
+- 权限检查是否由服务端强制执行，而不是依赖客户端自行判断？
+- 是否引入了不安全的默认行为或绕过机制？
 
-## Concurrency and lifecycle
+## 并发与生命周期
 
-- Can concurrent requests race on shared state?
-- Are locks, cancellation, retries, and idempotency handled correctly?
-- Are files, processes, sockets, timers, and other resources closed on every path?
-- Can a child process or background task outlive its owner unexpectedly?
+- 并发请求是否可能在共享状态上产生竞争？
+- 锁、取消、重试和幂等性是否处理正确？
+- 文件、进程、套接字、定时器及其他资源是否在所有执行路径中正确关闭？
+- 子进程或后台任务是否可能意外地超出其所属对象的生命周期？
 
-## Compatibility and maintainability
+## 兼容性与可维护性
 
-- Does the patch preserve the supported Node.js/runtime and platform baseline?
-- Are API response fields optional or nullable where the remote contract permits?
-- Are deprecated or version-specific API fields used as hard requirements?
-- Is the implementation placed in the correct architectural layer?
-- Does it duplicate existing shared behavior or introduce unnecessary dependencies?
+- 补丁是否保持了受支持的 Node.js/运行时版本和平台基线？
+- 远端契约允许 API 响应字段可选或为空时，类型定义是否正确表达？
+- 是否将已废弃或仅特定版本支持的 API 字段作为强制依赖？
+- 实现是否放在正确的架构层？
+- 是否重复实现已有公共能力，或引入不必要的依赖？
 
-## Tests
+## 测试
 
-- Does each behavior change have a test?
-- Are both success and failure paths covered?
-- Do tests verify externally observable behavior rather than private implementation details?
-- Are boundary conditions and regression scenarios covered?
-- Do tests avoid real credentials, external network dependencies, and nondeterministic timing?
+- 每项行为变更是否都有对应测试？
+- 成功路径和失败路径是否都覆盖？
+- 测试验证的是外部可观察行为，而不是私有实现细节吗？
+- 是否覆盖边界条件和回归场景？
+- 测试是否避免使用真实凭证、外部网络依赖和不确定的时间条件？
 
-## Finding quality
+## 问题报告质量
 
-Only report a finding when the patch provides concrete evidence of a defect or material risk.
+只有在补丁提供了明确证据，能够证明存在缺陷或实质性风险时，才报告问题。
 
-For each finding, state:
+每条问题都应说明：
 
-- Severity.
-- File and relevant changed lines or diff hunk.
-- Triggering condition.
-- Observable impact.
-- Specific remediation.
+- 严重程度。
+- 文件及相关变更行或代码差异块。
+- 触发条件。
+- 可观察到的影响。
+- 具体修复建议。
 
-Do not report personal style preferences as defects.
+不要将个人代码风格偏好报告为缺陷。
