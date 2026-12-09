@@ -2,8 +2,10 @@ node_modules/
 dist/
 coverage/
 *.tsbuildinfo
+.offline-npm-cache/
 offline/
 *.tgz
+*.tar.gz
 
 .env
 .env.local

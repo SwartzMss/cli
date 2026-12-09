@@ -29,47 +29,60 @@ npm install -g .
 
 npm 包名和安装后的命令名均为 `leap-cli`，实际执行入口为 `dist/cli.js`。
 
-## 离线安装
+## 离线构建依赖
 
-项目的运行时依赖只有 `commander` 和 `zod`。这两个依赖通过 npm 的 `bundleDependencies` 随安装包一起分发，因此目标环境安装本地压缩包时不需要访问 npm Registry；TypeScript 和 `@types/node` 等开发依赖不会进入离线包。
+这里提供的是**源码构建依赖包**，不是已经编译好的 CLI 安装包。离线包同时包含生产依赖、开发依赖及其传递依赖，包括 `commander`、`zod`、`typescript`、`@types/node` 等。
 
-### 在联网环境生成离线包
+### 在联网环境生成依赖包
 
-确保当前仓库代码已检出，然后执行：
+在联网环境的仓库根目录执行：
 
 ```bash
-npm install --no-audit --no-fund
-npm run check
-npm run pack:offline
+npm run pack:offline-deps
 ```
+
+脚本会自动完成：
+
+1. 生成并更新 `package-lock.json`，固定依赖版本。
+2. 下载锁文件中的全部依赖到独立目录 `.offline-npm-cache/`，包括 devDependencies。
+3. 删除当前 `node_modules`，使用 `npm ci --offline` 验证缓存足以完成干净安装。
+4. 在离线安装成功后运行 `npm run check`，确认 TypeScript 编译和测试可用。
+5. 将锁文件和完整 npm 缓存压缩为一个文件。
 
 生成文件：
 
 ```text
-offline/leap-cli-0.1.0.tgz
+offline/leap-cli-build-deps-0.1.0.tar.gz
 ```
 
-`pack:offline` 会先检查运行时依赖是否已安装，再调用 `npm pack`；`prepack` 会自动编译 TypeScript。生成的 `.tgz` 包含编译产物、Skills、文档以及两个生产依赖。压缩包适用于支持 Node.js 18.19.0 或更高版本的 Windows、Linux 环境。
+也可以从 GitHub Actions 的 **Offline Build Dependencies** 工作流下载同名 Artifact。每次 PR、main 分支更新或手动触发都会生成，并保留 90 天。
 
-也可以从 GitHub Actions 的 **Offline Package** 工作流下载构建产物：进入对应运行记录，在 Artifacts 中下载 `leap-cli-offline-...`，解压后取得 `.tgz` 文件。工作流在 PR、main 分支更新和手动触发时生成离线包，构建产物保留 90 天。
+### 在内网环境使用
 
-### 在离线环境安装
-
-将 `leap-cli-0.1.0.tgz` 拷贝到目标机器，然后执行：
+将源码仓库和 `leap-cli-build-deps-0.1.0.tar.gz` 拷贝到内网，在仓库根目录解压：
 
 ```bash
-npm install -g ./leap-cli-0.1.0.tgz --offline --no-audit --no-fund
-leap-cli --help
+tar -xzf leap-cli-build-deps-0.1.0.tar.gz
 ```
 
-PowerShell 同样使用上述命令；如果文件位于当前目录，也可以写成：
+然后完全离线安装依赖并编译：
 
-```powershell
-npm install -g ./leap-cli-0.1.0.tgz --offline --no-audit --no-fund
-leap-cli --help
+```bash
+npm ci --offline --no-audit --no-fund --cache .offline-npm-cache
+npm run build
 ```
 
-离线安装只需要目标机器已有 Node.js 和 npm，不需要单独下载或安装 `commander`、`zod`，也不需要安装 TypeScript。
+需要执行完整检查时：
+
+```bash
+npm run check
+```
+
+PowerShell 同样可以使用 Windows 自带的 `tar` 命令解压和执行上述 npm 命令。
+
+**内网机器仍需预先安装 Node.js（>= 18.19.0）和 npm**，但不需要连接 npm Registry，也不需要手动逐个安装 npm 包。压缩包包含当前项目完整的生产、开发及传递依赖；不包含 Node.js 运行时本身。
+
+依赖发生变化时，在联网环境重新执行 `npm run pack:offline-deps`，并将新生成的依赖包与源码版本一起交付。应使用同一提交对应的依赖包和源码。
 
 ## 本地开发
 

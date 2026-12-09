@@ -1,4 +1,4 @@
-name: Offline Package
+name: Offline Build Dependencies
 
 on:
   push:
@@ -22,28 +22,26 @@ jobs:
         with:
           node-version: 18.19.0
 
-      - name: Install dependencies
-        run: npm install --no-audit --no-fund
+      - name: Build and verify offline dependency cache
+        run: npm run pack:offline-deps
 
-      - name: Check
-        run: npm run check
-
-      - name: Create offline npm package
-        run: npm run pack:offline
-
-      - name: Verify bundled runtime dependencies
+      - name: Verify dependency archive contents
         shell: bash
         run: |
-          archive="$(find offline -maxdepth 1 -name '*.tgz' -print -quit)"
-          test -n "$archive"
+          archive="offline/leap-cli-build-deps-0.1.0.tar.gz"
+          test -s "$archive"
           contents="$(tar -tzf "$archive")"
-          grep -qx 'package/node_modules/commander/package.json' <<< "$contents"
-          grep -qx 'package/node_modules/zod/package.json' <<< "$contents"
+          grep -qx 'package-lock.json' <<< "$contents"
+          grep -q '^\.offline-npm-cache/content-v2/' <<< "$contents"
+          grep -q '"typescript"' package-lock.json
+          grep -q '"@types/node"' package-lock.json
 
-      - name: Upload offline package
+      - name: Upload offline build dependencies
         uses: actions/upload-artifact@v4
         with:
-          name: leap-cli-offline-${{ github.run_number }}
-          path: offline/*.tgz
+          name: leap-cli-build-deps-${{ github.run_number }}
+          path: |
+            offline/leap-cli-build-deps-0.1.0.tar.gz
+            package-lock.json
           if-no-files-found: error
           retention-days: 90
