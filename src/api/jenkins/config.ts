@@ -1,4 +1,3 @@
-import type { CliContext } from "../../cli/context.js";
 import { CliError } from "../../utils/errors.js";
 
 export interface JenkinsConfig {
@@ -11,7 +10,7 @@ function firstConfigured(...values: (string | undefined)[]): string | undefined 
   return values.find((value) => value !== undefined && value.trim() !== "")?.trim();
 }
 
-export function getJenkinsConfig(context: CliContext): JenkinsConfig {
+export function getJenkinsConfig(timeoutMs: number): JenkinsConfig {
   const configuredUrl = firstConfigured(
     process.env.LEAP_CLI_JENKINS_URL,
     process.env.JENKINS_URL,
@@ -87,6 +86,6 @@ export function getJenkinsConfig(context: CliContext): JenkinsConfig {
   return {
     baseUrl: instanceUrl.origin + basePath,
     authorizationHeader: `Basic ${basicCredentials}`,
-    timeoutMs: context.timeoutMs,
+    timeoutMs,
   };
 }

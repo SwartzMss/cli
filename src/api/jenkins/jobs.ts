@@ -1,4 +1,3 @@
-import type { CliContext } from "../../cli/context.js";
 import { buildJenkinsJobPath, requestJenkinsJson } from "./client.js";
 import {
   JenkinsJobBuildsSchema,
@@ -19,10 +18,10 @@ function normalizeBuild(build: JenkinsBuildReference | null | undefined) {
   };
 }
 
-export async function getJenkinsJob(context: CliContext, job: string) {
+export async function getJenkinsJob(timeoutMs: number, job: string) {
   const path = buildJenkinsJobPath(job) + "/api/json";
   const response = await requestJenkinsJson(
-    context,
+    timeoutMs,
     path,
     JenkinsJobSchema,
     {
@@ -45,13 +44,13 @@ export async function getJenkinsJob(context: CliContext, job: string) {
 }
 
 export async function getJenkinsJobBuilds(
-  context: CliContext,
+  timeoutMs: number,
   job: string,
   limit: number,
 ) {
   const path = buildJenkinsJobPath(job) + "/api/json";
   const response = await requestJenkinsJson(
-    context,
+    timeoutMs,
     path,
     JenkinsJobBuildsSchema,
     {

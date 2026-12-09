@@ -1,4 +1,3 @@
-import type { CliContext } from "../../cli/context.js";
 import {
   buildJenkinsBuildSelector,
   buildJenkinsJobPath,
@@ -8,7 +7,7 @@ import {
 import { JenkinsBuildSchema } from "./schemas.js";
 
 export async function getJenkinsBuild(
-  context: CliContext,
+  timeoutMs: number,
   job: string,
   buildSelector: string,
 ) {
@@ -16,7 +15,7 @@ export async function getJenkinsBuild(
   const path =
     buildJenkinsJobPath(job) + "/" + selector + "/api/json";
   const response = await requestJenkinsJson(
-    context,
+    timeoutMs,
     path,
     JenkinsBuildSchema,
     {
@@ -49,7 +48,7 @@ export async function getJenkinsBuild(
 }
 
 export async function getJenkinsBuildLog(
-  context: CliContext,
+  timeoutMs: number,
   job: string,
   buildSelector: string,
   tailLines: number,
@@ -57,7 +56,7 @@ export async function getJenkinsBuildLog(
   const selector = buildJenkinsBuildSelector(buildSelector);
   const path =
     buildJenkinsJobPath(job) + "/" + selector + "/consoleText";
-  const content = await requestJenkinsText(context, path);
+  const content = await requestJenkinsText(timeoutMs, path);
   const normalized = content.replace(/\r\n/g, "\n").replace(/\n+$/, "");
   const lines = normalized.length === 0 ? [] : normalized.split("\n");
   const selected = lines.slice(-tailLines);

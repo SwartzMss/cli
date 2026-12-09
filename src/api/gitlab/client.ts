@@ -1,5 +1,4 @@
 import type { z } from "zod";
-import type { CliContext } from "../../cli/context.js";
 import { CliError } from "../../utils/errors.js";
 import { requestJsonWithMetadata, type JsonResponse } from "../http/client.js";
 import { getGitLabConfig } from "./config.js";
@@ -24,12 +23,12 @@ export function buildGitLabProjectPath(project: string, suffix: string): string 
 }
 
 export async function requestGitLabJson<T>(
-  context: CliContext,
+  timeoutMs: number,
   path: string,
   schema: z.ZodType<T>,
   query?: Record<string, string | number | boolean>,
 ): Promise<JsonResponse<T>> {
-  const config = getGitLabConfig(context);
+  const config = getGitLabConfig(timeoutMs);
   const url = new URL(config.apiBaseUrl + "/" + path.replace(/^\/+/, ""));
 
   for (const [key, value] of Object.entries(query ?? {})) {
@@ -55,7 +54,7 @@ export interface GitLabListResult<T> {
 }
 
 export async function requestGitLabList<T>(
-  context: CliContext,
+  timeoutMs: number,
   path: string,
   schema: z.ZodType<T[]>,
   perPage = 100,
@@ -69,7 +68,7 @@ export async function requestGitLabList<T>(
 
   while (pagesFetched < maxPages) {
     const response = await requestGitLabJson(
-      context,
+      timeoutMs,
       path,
       schema,
       { page, per_page: perPage },

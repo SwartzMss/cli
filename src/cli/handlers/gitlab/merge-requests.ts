@@ -60,7 +60,7 @@ export async function handleMergeRequestGet(
   iid: string,
 ) {
   const parsed = parseArguments(project, iid);
-  return getMergeRequest(context, parsed.project, parsed.iid);
+  return getMergeRequest(context.timeoutMs, parsed.project, parsed.iid);
 }
 
 export async function handleMergeRequestDiffs(
@@ -69,7 +69,7 @@ export async function handleMergeRequestDiffs(
   iid: string,
 ) {
   const parsed = parseArguments(project, iid);
-  return getMergeRequestDiffs(context, parsed.project, parsed.iid);
+  return getMergeRequestDiffs(context.timeoutMs, parsed.project, parsed.iid);
 }
 
 export async function handleMergeRequestPipelines(
@@ -78,7 +78,7 @@ export async function handleMergeRequestPipelines(
   iid: string,
 ) {
   const parsed = parseArguments(project, iid);
-  return getMergeRequestPipelines(context, parsed.project, parsed.iid);
+  return getMergeRequestPipelines(context.timeoutMs, parsed.project, parsed.iid);
 }
 
 export async function handleMergeRequestApprovals(
@@ -87,7 +87,7 @@ export async function handleMergeRequestApprovals(
   iid: string,
 ) {
   const parsed = parseArguments(project, iid);
-  return getMergeRequestApprovals(context, parsed.project, parsed.iid);
+  return getMergeRequestApprovals(context.timeoutMs, parsed.project, parsed.iid);
 }
 
 export async function handleMergeRequestDiscussions(
@@ -96,5 +96,5 @@ export async function handleMergeRequestDiscussions(
   iid: string,
 ) {
   const parsed = parseArguments(project, iid);
-  return getMergeRequestDiscussions(context, parsed.project, parsed.iid);
+  return getMergeRequestDiscussions(context.timeoutMs, parsed.project, parsed.iid);
 }

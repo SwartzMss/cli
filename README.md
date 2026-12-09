@@ -136,7 +136,6 @@ src/
 
 skills/                         Agent Skills
 skill-template/                 Skill 模板
-scripts/                        仓库级工程脚本
 test/                           自动化测试
 docs/                           架构与调用链说明
 ```
