@@ -1,14 +1,5 @@
 import {
-  cp,
-  lstat,
-  mkdir,
-  mkdtemp,
-  readFile,
-  readdir,
-  rename,
-  rm,
-  stat,
-  writeFile,
+  cp, lstat, mkdir, mkdtemp, readFile, readdir, rename, rm, stat, writeFile,
 } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
@@ -16,57 +7,23 @@ import { fileURLToPath } from "node:url";
 import { CliError } from "../../../utils/errors.js";
 import type { WriteOperation } from "../../../utils/safety/write.js";
 
-const PACKAGE_SKILLS_DIRECTORY = fileURLToPath(
-  new URL("../../../../skills/", import.meta.url),
-);
-const PACKAGE_FILE_URL = new URL("../../../../package.json", import.meta.url);
-const MANAGEMENT_FILE = ".leap-cli-managed.json";
+const SOURCE_DIR = fileURLToPath(new URL("../../../../skills/", import.meta.url));
+const PACKAGE_URL = new URL("../../../../package.json", import.meta.url);
+const MARKER = ".leap-cli-managed.json";
 
-type SkillScope = "global" | "project";
-type InstalledStatus = "installed" | "not-installed" | "conflict";
+type Scope = "global" | "project";
+type Status = "installed" | "not-installed" | "conflict";
+type Target = { scope: Scope; directory: string };
+type Options = { scope?: string; workspace?: string };
+type Skill = { name: string; description: string; source: string };
+type RecordFile = {
+  managedBy: "leap-cli";
+  skillName: string;
+  packageVersion: string;
+};
+type State = { status: Status; version?: string };
 
-interface SkillTargetOptions {
-  readonly scope?: string;
-  readonly workspace?: string;
-}
-
-interface SkillPackage {
-  readonly name: string;
-  readonly description: string;
-  readonly sourceDirectory: string;
-}
-
-interface SkillTarget {
-  readonly scope: SkillScope;
-  readonly directory: string;
-}
-
-interface ManagementRecord {
-  readonly managedBy: "leap-cli";
-  readonly skillName: string;
-  readonly packageVersion: string;
-}
-
-interface InstalledState {
-  readonly status: InstalledStatus;
-  readonly packageVersion?: string;
-}
-
-interface SkillAction {
-  readonly skill: string;
-  readonly action: "install" | "update" | "uninstall" | "skip" | "blocked";
-  readonly reason?: string;
-  readonly installedVersion?: string;
-  readonly packageVersion?: string;
-  readonly path: string;
-}
-
-function fail(
-  code: string,
-  message: string,
-  hint: string,
-  details?: unknown,
-): never {
+function error(code: string, message: string, hint: string, details?: unknown): never {
   throw new CliError(code, message, {
     hint,
     exitCode: 2,
@@ -74,545 +31,319 @@ function fail(
   });
 }
 
-function isMissingFile(error: unknown): boolean {
-  return (
-    error !== null &&
-    typeof error === "object" &&
-    "code" in error &&
-    error.code === "ENOENT"
-  );
+function isMissing(value: unknown): boolean {
+  return value !== null && typeof value === "object" &&
+    "code" in value && value.code === "ENOENT";
 }
 
-function readFrontmatterValue(source: string, key: string): string | undefined {
-  const frontmatter = source.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/);
-  if (!frontmatter) return undefined;
-
-  const match = frontmatter[1]?.match(
-    new RegExp("^" + key + ":\\s*(.*?)\\s*$", "m"),
-  );
+function frontmatterValue(content: string, key: string): string | undefined {
+  const frontmatter = content.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/);
+  const match = frontmatter?.[1]?.match(new RegExp("^" + key + ":\\s*(.*?)\\s*$", "m"));
   if (!match?.[1]) return undefined;
-
   const value = match[1].trim();
-  if (
-    value.length >= 2 &&
+  return value.length >= 2 &&
     ((value.startsWith('"') && value.endsWith('"')) ||
       (value.startsWith("'") && value.endsWith("'")))
-  ) {
-    return value.slice(1, -1);
-  }
-
-  return value;
+    ? value.slice(1, -1)
+    : value;
 }
 
-async function readPackageVersion(): Promise<string> {
-  const packageInfo = JSON.parse(await readFile(PACKAGE_FILE_URL, "utf8")) as {
-    version?: unknown;
-  };
-
-  if (typeof packageInfo.version !== "string" || !packageInfo.version) {
-    throw new CliError(
-      "SKILL_PACKAGE_INVALID",
-      "The installed leap-cli package does not declare a version.",
-      { hint: "Reinstall leap-cli from a valid package release." },
-    );
+async function packageVersion(): Promise<string> {
+  const info = JSON.parse(await readFile(PACKAGE_URL, "utf8")) as { version?: unknown };
+  if (typeof info.version !== "string" || !info.version) {
+    throw new CliError("SKILL_PACKAGE_INVALID", "The leap-cli package version is missing.");
   }
-
-  return packageInfo.version;
+  return info.version;
 }
 
-async function loadPackagedSkills(): Promise<SkillPackage[]> {
-  let entries;
-
+async function packagedSkills(): Promise<Skill[]> {
+  let entries: import("node:fs").Dirent[];
   try {
-    entries = await readdir(PACKAGE_SKILLS_DIRECTORY, {
-      withFileTypes: true,
-    });
-  } catch (error) {
-    if (!isMissingFile(error)) throw error;
-    throw new CliError(
-      "SKILL_PACKAGE_MISSING",
-      "The packaged Skills directory could not be found.",
-      {
-        hint: "Reinstall leap-cli from a package that includes its skills/ directory.",
-        details: { directory: PACKAGE_SKILLS_DIRECTORY },
-      },
-    );
+    entries = await readdir(SOURCE_DIR, { withFileTypes: true });
+  } catch (cause) {
+    if (!isMissing(cause)) throw cause;
+    throw new CliError("SKILL_PACKAGE_MISSING", "The package does not contain skills/.",
+      { hint: "Reinstall a leap-cli package that includes the Skills directory." });
   }
 
-  const skills: SkillPackage[] = [];
-
+  const skills: Skill[] = [];
   for (const entry of entries) {
     if (!entry.isDirectory()) continue;
-
-    const sourceDirectory = join(PACKAGE_SKILLS_DIRECTORY, entry.name);
-    const skillFile = join(sourceDirectory, "SKILL.md");
-    let source: string;
-
+    const source = join(SOURCE_DIR, entry.name);
+    let content: string;
     try {
-      source = await readFile(skillFile, "utf8");
-    } catch (error) {
-      if (isMissingFile(error)) continue;
-      throw error;
+      content = await readFile(join(source, "SKILL.md"), "utf8");
+    } catch (cause) {
+      if (isMissing(cause)) continue;
+      throw cause;
     }
 
-    const declaredName = readFrontmatterValue(source, "name");
-    if (declaredName !== entry.name) {
-      throw new CliError(
-        "SKILL_PACKAGE_INVALID",
-        'Skill directory "' + entry.name + '" does not match its SKILL.md name.',
-        {
-          hint: "Make the directory name and the SKILL.md frontmatter name identical.",
-          details: { directory: entry.name, declaredName: declaredName ?? null },
-        },
-      );
+    const name = frontmatterValue(content, "name");
+    if (name !== entry.name) {
+      throw new CliError("SKILL_PACKAGE_INVALID",
+        "Skill directory and SKILL.md name do not match.",
+        { details: { directory: entry.name, declaredName: name ?? null } });
     }
-
     skills.push({
-      name: entry.name,
-      description:
-        readFrontmatterValue(source, "description") ??
-        "No description provided.",
-      sourceDirectory,
+      name,
+      description: frontmatterValue(content, "description") ?? "No description provided.",
+      source,
     });
   }
 
   skills.sort((left, right) => left.name.localeCompare(right.name));
-
   if (skills.length === 0) {
-    throw new CliError(
-      "SKILL_PACKAGE_EMPTY",
-      "No valid Skills were found in the installed leap-cli package.",
-      { hint: "Check that each packaged Skill directory contains a valid SKILL.md." },
-    );
+    throw new CliError("SKILL_PACKAGE_EMPTY", "No valid Skills were found in the package.");
   }
-
   return skills;
 }
 
-async function resolveTarget(options: SkillTargetOptions): Promise<SkillTarget> {
+async function targetDirectory(options: Options): Promise<Target> {
   const scope = options.scope ?? "global";
-
   if (scope !== "global" && scope !== "project") {
-    fail(
-      "SKILL_SCOPE_INVALID",
-      'Unsupported Skill installation scope "' + scope + '".',
-      'Use "--scope global" or "--scope project".',
-    );
+    error("SKILL_SCOPE_INVALID", "Unsupported Skill scope.", 'Use "--scope global" or "--scope project".');
   }
 
   if (scope === "global") {
     if (options.workspace) {
-      fail(
-        "SKILL_WORKSPACE_NOT_ALLOWED",
-        "The --workspace option can only be used with project scope.",
-        'Use "--scope project --workspace <path>", or omit --workspace for global installation.',
-      );
+      error("SKILL_WORKSPACE_NOT_ALLOWED", "--workspace requires project scope.",
+        'Use "--scope project --workspace <path>", or omit --workspace for global installation.');
     }
-
-    return {
-      scope,
-      directory: join(homedir(), ".trae-cn", "skills"),
-    };
+    return { scope, directory: join(homedir(), ".trae-cn", "skills") };
   }
 
   const workspace = resolve(options.workspace || process.cwd());
-  let workspaceInfo;
-
+  let info: Awaited<ReturnType<typeof stat>>;
   try {
-    workspaceInfo = await stat(workspace);
-  } catch (error) {
-    if (isMissingFile(error)) {
-      fail(
-        "SKILL_WORKSPACE_NOT_FOUND",
-        "The selected project workspace does not exist.",
-        "Provide an existing workspace directory with --workspace.",
-        { workspace },
-      );
+    info = await stat(workspace);
+  } catch (cause) {
+    if (isMissing(cause)) {
+      error("SKILL_WORKSPACE_NOT_FOUND", "The project workspace does not exist.",
+        "Provide an existing directory with --workspace.", { workspace });
     }
-    throw error;
+    throw cause;
   }
-
-  if (!workspaceInfo.isDirectory()) {
-    fail(
-      "SKILL_WORKSPACE_INVALID",
-      "The selected project workspace is not a directory.",
-      "Provide an existing workspace directory with --workspace.",
-      { workspace },
-    );
+  if (!info.isDirectory()) {
+    error("SKILL_WORKSPACE_INVALID", "The project workspace is not a directory.",
+      "Provide an existing directory with --workspace.", { workspace });
   }
-
-  return {
-    scope,
-    directory: join(workspace, ".trae", "skills"),
-  };
+  return { scope, directory: join(workspace, ".trae", "skills") };
 }
 
-async function readInstalledState(
-  targetDirectory: string,
-  skillName: string,
-): Promise<InstalledState> {
-  const skillDirectory = join(targetDirectory, skillName);
-  let directoryInfo;
+async function state(root: string, name: string): Promise<State> {
+  const directory = join(root, name);
+  let info;
+  try {
+    info = await lstat(directory);
+  } catch (cause) {
+    if (isMissing(cause)) return { status: "not-installed" };
+    throw cause;
+  }
+  if (!info.isDirectory() || info.isSymbolicLink()) return { status: "conflict" };
 
   try {
-    directoryInfo = await lstat(skillDirectory);
-  } catch (error) {
-    if (isMissingFile(error)) return { status: "not-installed" };
-    throw error;
-  }
-
-  if (!directoryInfo.isDirectory() || directoryInfo.isSymbolicLink()) {
-    return { status: "conflict" };
-  }
-
-  const markerPath = join(skillDirectory, MANAGEMENT_FILE);
-  let markerInfo: Awaited<ReturnType<typeof lstat>>;
-  let markerSource: string;
-
-  try {
-    markerInfo = await lstat(markerPath);
-    if (!markerInfo.isFile() || markerInfo.isSymbolicLink()) {
+    const marker = join(directory, MARKER);
+    const markerInfo = await lstat(marker);
+    if (!markerInfo.isFile() || markerInfo.isSymbolicLink()) return { status: "conflict" };
+    const record = JSON.parse(await readFile(marker, "utf8")) as Partial<RecordFile>;
+    if (record.managedBy !== "leap-cli" || record.skillName !== name ||
+        typeof record.packageVersion !== "string") {
       return { status: "conflict" };
     }
-    markerSource = await readFile(markerPath, "utf8");
-  } catch (error) {
-    if (isMissingFile(error)) return { status: "conflict" };
-    throw error;
-  }
-
-  let marker: Partial<ManagementRecord>;
-  try {
-    marker = JSON.parse(markerSource) as Partial<ManagementRecord>;
-  } catch {
-    return { status: "conflict" };
-  }
-
-  if (
-    marker.managedBy !== "leap-cli" ||
-    marker.skillName !== skillName ||
-    typeof marker.packageVersion !== "string"
-  ) {
-    return { status: "conflict" };
-  }
-
-  return {
-    status: "installed",
-    packageVersion: marker.packageVersion,
-  };
-}
-
-function createManagementRecord(
-  skillName: string,
-  packageVersion: string,
-): ManagementRecord {
-  return {
-    managedBy: "leap-cli",
-    skillName,
-    packageVersion,
-  };
-}
-
-async function stageSkill(
-  skill: SkillPackage,
-  targetRoot: string,
-  packageVersion: string,
-): Promise<{ stagingRoot: string; stagedSkillDirectory: string }> {
-  await mkdir(targetRoot, { recursive: true });
-  const stagingRoot = await mkdtemp(join(targetRoot, ".leap-cli-stage-"));
-  const stagedSkillDirectory = join(stagingRoot, skill.name);
-
-  try {
-    await cp(skill.sourceDirectory, stagedSkillDirectory, {
-      recursive: true,
-      errorOnExist: true,
-      force: false,
-    });
-    await writeFile(
-      join(stagedSkillDirectory, MANAGEMENT_FILE),
-      JSON.stringify(createManagementRecord(skill.name, packageVersion), null, 2) + "\n",
-      { encoding: "utf8", flag: "wx" },
-    );
-    return { stagingRoot, stagedSkillDirectory };
-  } catch (error) {
-    await rm(stagingRoot, { recursive: true, force: true });
-    throw error;
+    return { status: "installed", version: record.packageVersion };
+  } catch (cause) {
+    if (isMissing(cause) || cause instanceof SyntaxError) return { status: "conflict" };
+    throw cause;
   }
 }
 
-async function installOne(
-  skill: SkillPackage,
-  target: SkillTarget,
-  packageVersion: string,
-): Promise<void> {
-  const targetDirectory = join(target.directory, skill.name);
-  const state = await readInstalledState(target.directory, skill.name);
-
-  if (state.status === "installed") {
-    throw new CliError(
-      "SKILL_ALREADY_INSTALLED",
-      'Skill "' + skill.name + '" is already managed by leap-cli.',
-      { hint: 'Run "leap-cli --yes skills update ' + skill.name + '" to refresh it.' },
-    );
-  }
-
-  if (state.status === "conflict") {
-    throw new CliError(
-      "SKILL_INSTALL_CONFLICT",
-      'The target for Skill "' + skill.name + '" already exists and is not managed by leap-cli.',
-      {
-        hint: "Move or rename the existing directory before installing. leap-cli will not overwrite an unmanaged Skill.",
-        details: { path: targetDirectory },
-      },
-    );
-  }
-
-  const staged = await stageSkill(skill, target.directory, packageVersion);
-  try {
-    const latestState = await readInstalledState(target.directory, skill.name);
-    if (latestState.status !== "not-installed") {
-      throw new CliError(
-        latestState.status === "installed"
-          ? "SKILL_ALREADY_INSTALLED"
-          : "SKILL_INSTALL_CONFLICT",
-        'The target for Skill "' + skill.name + '" changed during installation.',
-        {
-          hint: "Inspect the target directory and retry. leap-cli will not overwrite an existing Skill.",
-          details: { path: targetDirectory, status: latestState.status },
-        },
-      );
-    }
-    await rename(staged.stagedSkillDirectory, targetDirectory);
-  } finally {
-    await rm(staged.stagingRoot, { recursive: true, force: true });
-  }
-}
-
-async function updateOne(
-  skill: SkillPackage,
-  target: SkillTarget,
-  packageVersion: string,
-): Promise<void> {
-  const targetDirectory = join(target.directory, skill.name);
-  const state = await readInstalledState(target.directory, skill.name);
-
-  if (state.status !== "installed") {
-    throw new CliError(
-      state.status === "conflict"
-        ? "SKILL_UPDATE_CONFLICT"
-        : "SKILL_NOT_INSTALLED",
-      'Skill "' + skill.name + '" is not a leap-cli-managed installation.',
-      {
-        hint: "Install it first with leap-cli, or inspect the existing directory before changing it.",
-        details: { path: targetDirectory, status: state.status },
-      },
-    );
-  }
-
-  const staged = await stageSkill(skill, target.directory, packageVersion);
-  const backupDirectory = join(staged.stagingRoot, "previous");
-  let previousMoved = false;
-
-  try {
-    const latestState = await readInstalledState(target.directory, skill.name);
-    if (latestState.status !== "installed") {
-      throw new CliError(
-        "SKILL_UPDATE_CONFLICT",
-        'Skill "' + skill.name + '" changed during update.',
-        {
-          hint: "Re-run skills list and inspect the target before retrying.",
-          details: { path: targetDirectory, status: latestState.status },
-        },
-      );
-    }
-    await rename(targetDirectory, backupDirectory);
-    previousMoved = true;
-    await rename(staged.stagedSkillDirectory, targetDirectory);
-    previousMoved = false;
-    await rm(backupDirectory, { recursive: true, force: true }).catch(() => undefined);
-  } catch (error) {
-    if (previousMoved) {
-      await rename(backupDirectory, targetDirectory).catch(() => undefined);
-    }
-    throw error;
-  } finally {
-    await rm(staged.stagingRoot, { recursive: true, force: true });
-  }
-}
-
-function selectSkills(
+function select(
   name: string | undefined,
   all: boolean,
-  skills: readonly SkillPackage[],
-  operation: string,
-): SkillPackage[] {
-  if (all && name) {
-    fail(
-      "SKILL_SELECTION_INVALID",
-      "Specify either a Skill name or --all for " + operation + ", not both.",
-      'Use "leap-cli skills ' + operation + ' <name>" or "leap-cli skills ' + operation + ' --all".',
-    );
+  skills: Skill[],
+  action: string,
+): Skill[] {
+  if (Boolean(name) === all) {
+    error("SKILL_SELECTION_INVALID", "Choose one Skill name or --all.",
+      'Use "leap-cli skills ' + action + ' <name>" or "leap-cli skills ' + action + ' --all".');
   }
-
-  if (!all && !name) {
-    fail(
-      "SKILL_SELECTION_REQUIRED",
-      "Specify a Skill name or --all for " + operation + ".",
-      'Use "leap-cli skills ' + operation + ' <name>" or "leap-cli skills ' + operation + ' --all".',
-    );
+  if (all) return skills;
+  const found = skills.find((skill) => skill.name === name);
+  if (!found) {
+    error("SKILL_NOT_FOUND", "The requested Skill is not included in this package.",
+      "Run leap-cli skills list to see available Skills.",
+      { requested: name, available: skills.map((skill) => skill.name) });
   }
-
-  if (all) return [...skills];
-
-  const selected = skills.find((skill) => skill.name === name);
-  if (!selected) {
-    fail(
-      "SKILL_NOT_FOUND",
-      'Skill "' + name + '" is not included in this leap-cli package.',
-      "Run leap-cli skills list to see the available Skills.",
-      { requestedSkill: name, availableSkills: skills.map((skill) => skill.name) },
-    );
-  }
-
-  return [selected];
+  return [found];
 }
 
-async function buildInstallPlan(
-  skills: readonly SkillPackage[],
-  target: SkillTarget,
-  packageVersion: string,
-): Promise<{
-  agent: "TRAE";
-  scope: SkillScope;
-  targetDirectory: string;
-  actions: SkillAction[];
-}> {
-  const actions: SkillAction[] = [];
-
-  for (const skill of skills) {
-    const state = await readInstalledState(target.directory, skill.name);
-    actions.push({
-      skill: skill.name,
-      action:
-        state.status === "not-installed"
-          ? "install"
-          : state.status === "installed"
-            ? "skip"
-            : "blocked",
-      ...(state.packageVersion
-        ? { installedVersion: state.packageVersion }
-        : {}),
-      packageVersion,
-      ...(state.status === "installed"
-        ? { reason: "already-managed" }
-        : state.status === "conflict"
-          ? { reason: "target-exists-and-is-not-managed" }
-          : {}),
-      path: join(target.directory, skill.name),
-    });
-  }
-
-  return {
-    agent: "TRAE",
-    scope: target.scope,
-    targetDirectory: target.directory,
-    actions,
-  };
+function record(name: string, version: string): RecordFile {
+  return { managedBy: "leap-cli", skillName: name, packageVersion: version };
 }
 
-export async function listSkills(
-  options: SkillTargetOptions,
-): Promise<{
-  agent: "TRAE";
-  scope: SkillScope;
-  targetDirectory: string;
-  packageVersion: string;
-  skills: Array<{
+async function stage(
+  skill: Skill,
+  root: string,
+  version: string,
+): Promise<{ temporary: string; directory: string }> {
+  await mkdir(root, { recursive: true });
+  const temporary = await mkdtemp(join(root, ".leap-cli-stage-"));
+  const directory = join(temporary, skill.name);
+  try {
+    await cp(skill.source, directory, { recursive: true, errorOnExist: true, force: false });
+    await writeFile(join(directory, MARKER), JSON.stringify(record(skill.name, version), null, 2) + "\n",
+      { encoding: "utf8", flag: "wx" });
+    return { temporary, directory };
+  } catch (cause) {
+    await rm(temporary, { recursive: true, force: true });
+    throw cause;
+  }
+}
+
+async function installOne(skill: Skill, target: Target, version: string): Promise<void> {
+  const current = await state(target.directory, skill.name);
+  if (current.status !== "not-installed") {
+    error("SKILL_INSTALL_CONFLICT", "The Skill target already exists.",
+      "leap-cli will not overwrite an existing Skill. Use update only for Skills managed by leap-cli.",
+      { skill: skill.name, status: current.status, path: join(target.directory, skill.name) });
+  }
+
+  const staged = await stage(skill, target.directory, version);
+  try {
+    const latest = await state(target.directory, skill.name);
+    if (latest.status !== "not-installed") {
+      error("SKILL_INSTALL_CONFLICT", "The Skill target changed during installation.",
+        "Inspect the target directory and retry.", { skill: skill.name, status: latest.status });
+    }
+    await rename(staged.directory, join(target.directory, skill.name));
+  } finally {
+    await rm(staged.temporary, { recursive: true, force: true });
+  }
+}
+
+async function updateOne(skill: Skill, target: Target, version: string): Promise<void> {
+  const targetPath = join(target.directory, skill.name);
+  if ((await state(target.directory, skill.name)).status !== "installed") {
+    error("SKILL_NOT_MANAGED", "The Skill is not managed by leap-cli.",
+      "Install it with leap-cli before updating it.", { skill: skill.name, path: targetPath });
+  }
+
+  const staged = await stage(skill, target.directory, version);
+  const backup = join(staged.temporary, "previous");
+  let oldMoved = false;
+  let keepBackup = false;
+  try {
+    if ((await state(target.directory, skill.name)).status !== "installed") {
+      error("SKILL_UPDATE_CONFLICT", "The Skill target changed during update.",
+        "Inspect the target directory and retry.", { skill: skill.name, path: targetPath });
+    }
+    await rename(targetPath, backup);
+    oldMoved = true;
+    await rename(staged.directory, targetPath);
+    oldMoved = false;
+    await rm(backup, { recursive: true, force: true }).catch(() => undefined);
+  } catch (cause) {
+    if (oldMoved) {
+      try {
+        await rename(backup, targetPath);
+        oldMoved = false;
+      } catch {
+        keepBackup = true;
+        throw new CliError("SKILL_UPDATE_RECOVERY_REQUIRED",
+          "The update failed and the previous Skill could not be restored automatically.",
+          { hint: "Restore the previous Skill from this backup directory.",
+            details: { backupDirectory: backup, targetDirectory: targetPath } });
+      }
+    }
+    throw cause;
+  } finally {
+    if (!keepBackup) await rm(staged.temporary, { recursive: true, force: true });
+  }
+}
+
+export async function listSkills(options: Options) {
+  const [skills, target, version] = await Promise.all([
+    packagedSkills(), targetDirectory(options), packageVersion(),
+  ]);
+  const items: Array<{
     name: string;
     description: string;
-    status: InstalledStatus;
+    status: Status;
     installedVersion?: string;
     path: string;
-  }>;
-}> {
-  const [skills, target, packageVersion] = await Promise.all([
-    loadPackagedSkills(),
-    resolveTarget(options),
-    readPackageVersion(),
-  ]);
-
-  const result = [];
+  }> = [];
   for (const skill of skills) {
-    const state = await readInstalledState(target.directory, skill.name);
-    result.push({
+    const installed = await state(target.directory, skill.name);
+    items.push({
       name: skill.name,
       description: skill.description,
-      status: state.status,
-      ...(state.packageVersion
-        ? { installedVersion: state.packageVersion }
-        : {}),
+      status: installed.status,
+      ...(installed.version ? { installedVersion: installed.version } : {}),
       path: join(target.directory, skill.name),
     });
   }
-
   return {
     agent: "TRAE",
     scope: target.scope,
     targetDirectory: target.directory,
-    packageVersion,
-    skills: result,
+    packageVersion: version,
+    skills: items,
   };
 }
 
 export async function createInstallOperation(
   name: string | undefined,
   all: boolean,
-  options: SkillTargetOptions,
+  options: Options,
 ): Promise<WriteOperation<unknown, unknown>> {
-  const [skills, target, packageVersion] = await Promise.all([
-    loadPackagedSkills(),
-    resolveTarget(options),
-    readPackageVersion(),
+  const [skills, target, version] = await Promise.all([
+    packagedSkills(), targetDirectory(options), packageVersion(),
   ]);
-  const selected = selectSkills(name, all, skills, "install");
+  const selected = select(name, all, skills, "install");
+
+  async function plan() {
+    const actions: Array<{
+      skill: string;
+      action: "install" | "skip" | "blocked";
+      installedVersion?: string;
+      packageVersion: string;
+      path: string;
+    }> = [];
+    for (const skill of selected) {
+      const installed = await state(target.directory, skill.name);
+      actions.push({
+        skill: skill.name,
+        action: installed.status === "not-installed" ? "install" :
+          installed.status === "installed" ? "skip" : "blocked",
+        ...(installed.version ? { installedVersion: installed.version } : {}),
+        packageVersion: version,
+        path: join(target.directory, skill.name),
+      });
+    }
+    return { agent: "TRAE", scope: target.scope, targetDirectory: target.directory, actions };
+  }
 
   return {
-    preview: async () =>
-      buildInstallPlan(selected, target, packageVersion),
+    preview: plan,
     commit: async () => {
-      const plan = await buildInstallPlan(selected, target, packageVersion);
-      const blocked = plan.actions.filter((action) => action.action === "blocked");
-      if (blocked.length > 0) {
-        throw new CliError(
-          "SKILL_INSTALL_CONFLICT",
-          "One or more Skill targets already exist and are not managed by leap-cli.",
-          {
-            hint: "Inspect or move the conflicting directories. leap-cli never overwrites unmanaged Skills.",
-            details: { conflicts: blocked },
-            exitCode: 2,
-          },
-        );
+      const current = await plan();
+      const conflicts = current.actions.filter((item) => item.action === "blocked");
+      if (conflicts.length) {
+        error("SKILL_INSTALL_CONFLICT", "One or more Skill targets already exist.",
+          "Inspect or move conflicting directories. leap-cli never overwrites unmanaged Skills.",
+          { conflicts });
       }
-
       const installed: string[] = [];
       const skipped: string[] = [];
-
-      for (const action of plan.actions) {
-        const skill = selected.find((item) => item.name === action.skill)!;
-        if (action.action === "skip") {
-          skipped.push(skill.name);
-          continue;
+      for (const item of current.actions) {
+        const skill = selected.find((candidate) => candidate.name === item.skill)!;
+        if (item.action === "skip") skipped.push(skill.name);
+        else {
+          await installOne(skill, target, version);
+          installed.push(skill.name);
         }
-        await installOne(skill, target, packageVersion);
-        installed.push(skill.name);
       }
-
-      return {
-        agent: "TRAE",
-        scope: target.scope,
-        targetDirectory: target.directory,
-        installed,
-        skipped,
-      };
+      return { agent: "TRAE", scope: target.scope, targetDirectory: target.directory, installed, skipped };
     },
   };
 }
@@ -620,89 +351,44 @@ export async function createInstallOperation(
 export async function createUpdateOperation(
   name: string | undefined,
   all: boolean,
-  options: SkillTargetOptions,
+  options: Options,
 ): Promise<WriteOperation<unknown, unknown>> {
-  const [skills, target, packageVersion] = await Promise.all([
-    loadPackagedSkills(),
-    resolveTarget(options),
-    readPackageVersion(),
+  const [skills, target, version] = await Promise.all([
+    packagedSkills(), targetDirectory(options), packageVersion(),
   ]);
-  const selected = selectSkills(name, all, skills, "update");
+  const selected = select(name, all, skills, "update");
 
-  async function getManagedSkills(): Promise<{
-    selected: SkillPackage[];
-    actions: SkillAction[];
-  }> {
-    const managed: SkillPackage[] = [];
-    const actions: SkillAction[] = [];
-
+  async function managed() {
+    const result: Skill[] = [];
     for (const skill of selected) {
-      const state = await readInstalledState(target.directory, skill.name);
-      if (state.status === "conflict") {
-        if (!all) {
-          throw new CliError(
-            "SKILL_UPDATE_CONFLICT",
-            'Skill "' + skill.name + '" exists but is not managed by leap-cli.',
-            {
-              hint: "leap-cli will not overwrite a Skill it does not own.",
-              details: { path: join(target.directory, skill.name) },
-              exitCode: 2,
-            },
-          );
-        }
-        continue;
+      const installed = await state(target.directory, skill.name);
+      if (installed.status === "installed") result.push(skill);
+      else if (!all) {
+        error("SKILL_NOT_MANAGED", "The Skill is not managed by leap-cli.",
+          "Install it first, or inspect the existing Skill directory.",
+          { skill: skill.name, status: installed.status });
       }
-      if (state.status === "not-installed") {
-        if (!all) {
-          throw new CliError(
-            "SKILL_NOT_INSTALLED",
-            'Skill "' + skill.name + '" is not installed for TRAE.',
-            {
-              hint: 'Install it first with "leap-cli --yes skills install ' + skill.name + '".',
-              details: { path: join(target.directory, skill.name) },
-              exitCode: 2,
-            },
-          );
-        }
-        continue;
-      }
-
-      managed.push(skill);
-      actions.push({
-        skill: skill.name,
-        action: "update",
-        ...(state.packageVersion
-          ? { installedVersion: state.packageVersion }
-          : {}),
-        packageVersion,
-        path: join(target.directory, skill.name),
-      });
     }
-
-    return { selected: managed, actions };
+    return result;
   }
 
   return {
-    preview: async () => {
-      const plan = await getManagedSkills();
-      return {
-        agent: "TRAE",
-        scope: target.scope,
-        targetDirectory: target.directory,
-        actions: plan.actions,
-        note: "Updating replaces the contents of each leap-cli-managed Skill directory.",
-      };
-    },
+    preview: async () => ({
+      agent: "TRAE",
+      scope: target.scope,
+      targetDirectory: target.directory,
+      actions: (await managed()).map((skill) => ({
+        skill: skill.name, action: "update",
+        path: join(target.directory, skill.name), packageVersion: version,
+      })),
+      note: "Updating replaces the contents of each leap-cli-managed Skill directory.",
+    }),
     commit: async () => {
-      const plan = await getManagedSkills();
-      for (const skill of plan.selected) {
-        await updateOne(skill, target, packageVersion);
-      }
+      const selectedManaged = await managed();
+      for (const skill of selectedManaged) await updateOne(skill, target, version);
       return {
-        agent: "TRAE",
-        scope: target.scope,
-        targetDirectory: target.directory,
-        updated: plan.selected.map((skill) => skill.name),
+        agent: "TRAE", scope: target.scope, targetDirectory: target.directory,
+        updated: selectedManaged.map((skill) => skill.name),
       };
     },
   };
@@ -711,90 +397,44 @@ export async function createUpdateOperation(
 export async function createUninstallOperation(
   name: string | undefined,
   all: boolean,
-  options: SkillTargetOptions,
+  options: Options,
 ): Promise<WriteOperation<unknown, unknown>> {
-  const [skills, target] = await Promise.all([
-    loadPackagedSkills(),
-    resolveTarget(options),
-  ]);
-  const selected = selectSkills(name, all, skills, "uninstall");
+  const [skills, target] = await Promise.all([packagedSkills(), targetDirectory(options)]);
+  const selected = select(name, all, skills, "uninstall");
 
-  async function getManagedSkills(): Promise<{
-    selected: SkillPackage[];
-    actions: SkillAction[];
-  }> {
-    const managed: SkillPackage[] = [];
-    const actions: SkillAction[] = [];
-
+  async function managed() {
+    const result: Skill[] = [];
     for (const skill of selected) {
-      const state = await readInstalledState(target.directory, skill.name);
-      if (state.status !== "installed") {
-        if (!all) {
-          throw new CliError(
-            state.status === "conflict"
-              ? "SKILL_UNINSTALL_CONFLICT"
-              : "SKILL_NOT_INSTALLED",
-            'Skill "' + skill.name + '" is not a leap-cli-managed installation.',
-            {
-              hint: "Only Skills installed and marked by leap-cli can be removed by this command.",
-              details: { path: join(target.directory, skill.name), status: state.status },
-              exitCode: 2,
-            },
-          );
-        }
-        continue;
+      const installed = await state(target.directory, skill.name);
+      if (installed.status === "installed") result.push(skill);
+      else if (!all) {
+        error("SKILL_NOT_MANAGED", "The Skill is not managed by leap-cli.",
+          "Only Skills installed by leap-cli can be removed by this command.",
+          { skill: skill.name, status: installed.status });
       }
-
-      managed.push(skill);
-      actions.push({
-        skill: skill.name,
-        action: "uninstall",
-        ...(state.packageVersion
-          ? { installedVersion: state.packageVersion }
-          : {}),
-        path: join(target.directory, skill.name),
-      });
     }
-
-    return { selected: managed, actions };
+    return result;
   }
 
   return {
-    preview: async () => {
-      const plan = await getManagedSkills();
-      return {
-        agent: "TRAE",
-        scope: target.scope,
-        targetDirectory: target.directory,
-        actions: plan.actions,
-      };
-    },
+    preview: async () => ({
+      agent: "TRAE", scope: target.scope, targetDirectory: target.directory,
+      actions: (await managed()).map((skill) => ({
+        skill: skill.name, action: "uninstall", path: join(target.directory, skill.name),
+      })),
+    }),
     commit: async () => {
-      const plan = await getManagedSkills();
-      for (const skill of plan.selected) {
-        const state = await readInstalledState(target.directory, skill.name);
-        if (state.status !== "installed") {
-          throw new CliError(
-            "SKILL_UNINSTALL_CONFLICT",
-            'Skill "' + skill.name + '" changed before it could be removed.',
-            {
-              hint: "Re-run skills list and inspect the target before retrying.",
-              details: { path: join(target.directory, skill.name) },
-              exitCode: 2,
-            },
-          );
+      const selectedManaged = await managed();
+      for (const skill of selectedManaged) {
+        if ((await state(target.directory, skill.name)).status !== "installed") {
+          error("SKILL_UNINSTALL_CONFLICT", "The Skill changed before removal.",
+            "Run skills list and inspect the target before retrying.", { skill: skill.name });
         }
-        await rm(join(target.directory, skill.name), {
-          recursive: true,
-          force: false,
-        });
+        await rm(join(target.directory, skill.name), { recursive: true, force: false });
       }
-
       return {
-        agent: "TRAE",
-        scope: target.scope,
-        targetDirectory: target.directory,
-        uninstalled: plan.selected.map((skill) => skill.name),
+        agent: "TRAE", scope: target.scope, targetDirectory: target.directory,
+        uninstalled: selectedManaged.map((skill) => skill.name),
       };
     },
   };
