@@ -1,6 +1,6 @@
 ---
 name: leap-cli
-description: "leap-cli 通用工具入口：了解工具定位、发现命令、查看帮助、使用全局参数和结构化输出，并调用没有专用业务 Skill 覆盖的基础命令。用户询问 leap-cli 的一般使用方式，或需要发现和执行其他平台命令时使用。GitLab MR 评审优先使用 gitlab-mr-review；Jenkins Job / Build 查询与构建诊断优先使用 jenkins-build-diagnosis。"
+description: "leap-cli 通用工具入口：了解工具定位、发现命令、查看帮助、使用全局参数和结构化输出，并调用没有专用业务 Skill 覆盖的基础命令。用户询问 leap-cli 的一般使用方式，或需要发现和执行其他平台命令时使用。GitLab 平台任务优先使用 gitlab；Jenkins 平台任务优先使用 jenkins。"
 metadata:
   requires:
     bins:
@@ -22,16 +22,16 @@ metadata:
 - 用户需要调用尚无专用业务 Skill 覆盖的平台命令。
 - 用户需要理解 CLI 的全局参数、JSON 输出和通用错误处理方式。
 
-## 专项 Skill 路由
+## 平台 Skill 路由
 
-以下业务 Skill 与本 Skill 是独立的同级能力。任务匹配时，优先选择对应专项 Skill，不要在本 Skill 中重复实现其工作流。
+以下平台 Skill 与本 Skill 是独立的同级能力。任务匹配时，优先选择对应平台 Skill，再由平台 Skill 路由到具体 Reference；不要在本 Skill 中重复实现平台操作流程。
 
 | 用户意图 | 使用 Skill | 职责 |
 | --- | --- | --- |
-| 评审 GitLab MR、分析 Diff、检查 Pipeline / 审批 / 讨论、判断合并条件 | `gitlab-mr-review` | 组合 GitLab 只读命令，给出有代码证据的评审结论 |
-| 查询 Jenkins Job / Build、查看近期构建、分析构建失败和 Console Log | `jenkins-build-diagnosis` | 组合 Jenkins 只读命令，给出有日志证据的诊断 |
+| 查询 GitLab MR、Diff、Pipeline、审批和讨论，或执行 MR 评审 | `gitlab` | GitLab 平台入口，根据任务加载 MR 查询或评审 Reference |
+| 查询 Jenkins Job / Build、查看近期构建、Console Log 或分析构建失败 | `jenkins` | Jenkins 平台入口，根据任务加载 Job、Build 或诊断 Reference |
 
-如果当前 Agent 没有安装或启用对应专项 Skill，不要声称已经加载该 Skill；可以使用 CLI 已公开的基础命令完成简单查询，但不能假装完成专项工作流。
+如果当前 Agent 没有安装或启用对应平台 Skill，不要声称已经加载该 Skill；可以使用 CLI 帮助发现已公开的基础命令，但应明确说明没有加载对应的平台操作指引。
 
 ## 命令发现
 
@@ -91,6 +91,6 @@ JSON 模式下，成功和失败均通过统一结构表达：
 ## 不负责的事情
 
 - 不替代 Agent Runtime、Shell 或工作流引擎。
-- 不负责 GitLab MR 评审和 Jenkins 构建诊断等已有专项 Skill 的业务步骤。
+- 不负责 GitLab MR 评审和 Jenkins 构建诊断等平台 Skill 的详细工作流。
 - 不因每新增一个 CLI 命令域，就自动创建一个同名 Skill。
 - 不重复实现 CLI 已提供的认证、HTTP 请求、分页、响应校验和输出能力。
