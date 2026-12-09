@@ -65,7 +65,7 @@ leap-cli --help
 PowerShell 同样使用上述命令；如果文件位于当前目录，也可以写成：
 
 ```powershell
-npm install -g .\\leap-cli-0.1.0.tgz --offline --no-audit --no-fund
+npm install -g ./leap-cli-0.1.0.tgz --offline --no-audit --no-fund
 leap-cli --help
 ```
 
