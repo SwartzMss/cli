@@ -260,7 +260,7 @@ skills/
 ├── gitlab/
 │   ├── SKILL.md
 │   └── references/
-│       ├── gitlab-mr-commands.md
+│       ├── gitlab-mr.md
 │       └── gitlab-mr-review.md
 └── jenkins/
     ├── SKILL.md

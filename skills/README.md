@@ -82,7 +82,7 @@ npm 安装不会自动修改 TRAE 用户目录。Skill 文件由 CLI 从当前 n
 - 目录：`skills/gitlab/`
 - 用途：GitLab 平台统一入口。当前覆盖 MR 信息、Diff、Pipeline、审批和讨论等只读查询，以及 MR 评审工作流。
 - Reference：
-  - `references/gitlab-mr-commands.md`：MR 查询子命令及参数说明。
+  - `references/gitlab-mr.md`：MR 查询子命令及参数说明。
   - `references/gitlab-mr-review.md`：组合多个 MR 查询命令的评审流程。
 - 边界：只读；不创建、批准、合并 MR，不重试 Pipeline。
 
