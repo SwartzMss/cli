@@ -378,3 +378,16 @@ npm run check
 - npm 包的 `files` 已包含根目录 `skills/`，管理器从当前安装包本地读取 Skill，不访问 GitHub 或其他远程服务。
 
 命令域注册位于 `src/cli/commands/domains/skills.ts`；本地文件复制、管理标记和作用域解析位于 `src/cli/handlers/skills/manager.ts`。管理器只依赖 Node.js 内置文件系统、路径和操作系统模块，不新增运行时依赖。
+
+## 16. 事件驱动能力
+
+当前 CLI 以主动请求式平台访问为主，尚未实现 Webhook 入站服务、事件持久化或事件消费能力。
+
+事件驱动能力的架构评估、端口模型、模块边界、可靠性要求和分阶段实施计划见 [事件驱动架构评估](./event-architecture.md)。该文档是待实施的架构提案，不代表当前命令已经可用。
+
+基本边界：
+
+- 出站平台 API 继续使用 `src/api`；入站 Webhook Server 独立建设。
+- 只有接收 GitLab / Jenkins 等平台的入站 Webhook 才需要监听端口。
+- 第一阶段优先使用一个前台 HTTP Server 承载多个平台路由，不自动启动后台 Daemon。
+- 事件必须先可靠持久化再返回 Webhook 成功响应；Agent 处理与 Webhook 接收解耦。
