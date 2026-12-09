@@ -12,3 +12,11 @@ test("npm exposes the compiled entrypoint as the leap-cli command", () => {
     "leap-cli": "./dist/cli.js",
   });
 });
+
+test("all production dependencies are bundled for offline installation", () => {
+  assert.deepEqual(
+    [...packageInfo.bundleDependencies].sort(),
+    Object.keys(packageInfo.dependencies).sort(),
+  );
+  assert.equal(packageInfo.scripts["pack:offline"], "node ./scripts/pack-offline.mjs");
+});

@@ -21,12 +21,17 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "npm run build && node --test",
     "check": "npm run typecheck && npm test",
-    "prepack": "npm run build"
+    "prepack": "npm run build",
+    "pack:offline": "node ./scripts/pack-offline.mjs"
   },
   "dependencies": {
     "commander": "^13.1.0",
     "zod": "^4.0.0"
   },
+  "bundleDependencies": [
+    "commander",
+    "zod"
+  ],
   "devDependencies": {
     "@types/node": "^18.19.0",
     "typescript": "^5.7.0"

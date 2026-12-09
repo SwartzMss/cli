@@ -29,6 +29,48 @@ npm install -g .
 
 npm 包名和安装后的命令名均为 `leap-cli`，实际执行入口为 `dist/cli.js`。
 
+## 离线安装
+
+项目的运行时依赖只有 `commander` 和 `zod`。这两个依赖通过 npm 的 `bundleDependencies` 随安装包一起分发，因此目标环境安装本地压缩包时不需要访问 npm Registry；TypeScript 和 `@types/node` 等开发依赖不会进入离线包。
+
+### 在联网环境生成离线包
+
+确保当前仓库代码已检出，然后执行：
+
+```bash
+npm install --no-audit --no-fund
+npm run check
+npm run pack:offline
+```
+
+生成文件：
+
+```text
+offline/leap-cli-0.1.0.tgz
+```
+
+`pack:offline` 会先检查运行时依赖是否已安装，再调用 `npm pack`；`prepack` 会自动编译 TypeScript。生成的 `.tgz` 包含编译产物、Skills、文档以及两个生产依赖。压缩包适用于支持 Node.js 18.19.0 或更高版本的 Windows、Linux 环境。
+
+也可以从 GitHub Actions 的 **Offline Package** 工作流下载构建产物：进入对应运行记录，在 Artifacts 中下载 `leap-cli-offline-...`，解压后取得 `.tgz` 文件。工作流在 PR、main 分支更新和手动触发时生成离线包，构建产物保留 90 天。
+
+### 在离线环境安装
+
+将 `leap-cli-0.1.0.tgz` 拷贝到目标机器，然后执行：
+
+```bash
+npm install -g ./leap-cli-0.1.0.tgz --offline --no-audit --no-fund
+leap-cli --help
+```
+
+PowerShell 同样使用上述命令；如果文件位于当前目录，也可以写成：
+
+```powershell
+npm install -g .\\leap-cli-0.1.0.tgz --offline --no-audit --no-fund
+leap-cli --help
+```
+
+离线安装只需要目标机器已有 Node.js 和 npm，不需要单独下载或安装 `commander`、`zod`，也不需要安装 TypeScript。
+
 ## 本地开发
 
 ```bash
