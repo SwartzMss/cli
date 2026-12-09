@@ -32,6 +32,7 @@ skills/
 - Skill 指导 Agent 何时、为何以及如何组合 CLI 命令。
 - Reference 承载条件触发的详细知识。
 - Skill 脚本只补充 CLI 尚未提供、且确实需要脚本完成的辅助处理；不要复制一份 CLI 已有的命令实现。
+- `leap-cli` 是工具级入口 Skill，负责 CLI 定位、命令发现和通用调用约定；它不是承载跨 Skill 公共规则的 `common/shared` Skill，也不负责具体业务工作流。
 
 ## Agent 调用约定
 
@@ -44,6 +45,13 @@ skills/
 Skill 应通过相对路径引用自身的 references、scripts 和 assets，不依赖用户机器上的固定绝对路径。
 
 ## 当前 Skills
+
+### leap-cli
+
+- 目录：`skills/leap-cli/`
+- 用途：说明 leap-cli 的定位、命令发现方式、全局参数、JSON 输出和通用调用边界；为没有专项业务 Skill 覆盖的基础命令提供使用入口。
+- 边界：不重复实现平台 API，不承载 GitLab MR 评审或 Jenkins 构建诊断等业务流程；遇到匹配的专项任务时，优先选择对应的独立业务 Skill。
+- 关系：与其他 Skill 是同级关系，不通过跨目录相对路径读取或嵌套调用其他 Skill。由 Agent 自身的 Skill 发现机制选择已安装的专项 Skill。
 
 ### gitlab-mr-review
 
