@@ -49,5 +49,10 @@ test("domain command modules defer Handler imports until command execution", asy
       /^\s*import[\s\S]*?from\s+["'][^"']*\/handlers\//m,
       `Domain module must not statically import Handlers: ${path}`,
     );
+    assert.match(
+      source,
+      /await import\(["'][^"']*\/handlers\//,
+      `Domain module must dynamically import its Handler: ${path}`,
+    );
   }
 });
