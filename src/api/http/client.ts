@@ -42,11 +42,10 @@ function normalizeNetworkError(error: unknown): CliError {
   );
 }
 
-export async function requestJsonWithMetadata<T>(
+async function requestResponse(
   url: string,
-  schema: z.ZodType<T>,
   options: HttpRequestOptions = {},
-): Promise<JsonResponse<T>> {
+): Promise<Response> {
   const {
     timeoutMs,
     retries,
@@ -79,8 +78,6 @@ export async function requestJsonWithMetadata<T>(
       });
 
       if (!response.ok) {
-        // Consume the response body without copying potentially sensitive
-        // server content into logs or machine-readable error details.
         await response.text().catch(() => "");
 
         if (response.status === 401) {
@@ -120,41 +117,7 @@ export async function requestJsonWithMetadata<T>(
         );
       }
 
-      let payload: unknown;
-      try {
-        payload = await response.json();
-      } catch {
-        throw new CliError(
-          "API_RESPONSE_INVALID_JSON",
-          "The API response was not valid JSON.",
-          {
-            hint: "Check the API endpoint and response content type.",
-            exitCode: 5,
-          },
-        );
-      }
-
-      const parsed = schema.safeParse(payload);
-      if (!parsed.success) {
-        throw new CliError(
-          "API_RESPONSE_INVALID",
-          "The API response did not match the expected schema.",
-          {
-            hint: "Check the API version and update the response schema only after verifying the contract.",
-            details: parsed.error.issues.map((issue) => ({
-              path: issue.path.join("."),
-              message: issue.message,
-            })),
-            exitCode: 5,
-          },
-        );
-      }
-
-      return {
-        data: parsed.data,
-        headers: response.headers,
-        status: response.status,
-      };
+      return response;
     } catch (error) {
       const normalized =
         error instanceof CliError ? error : normalizeNetworkError(error);
@@ -173,6 +136,50 @@ export async function requestJsonWithMetadata<T>(
   }
 }
 
+export async function requestJsonWithMetadata<T>(
+  url: string,
+  schema: z.ZodType<T>,
+  options: HttpRequestOptions = {},
+): Promise<JsonResponse<T>> {
+  const response = await requestResponse(url, options);
+
+  let payload: unknown;
+  try {
+    payload = await response.json();
+  } catch {
+    throw new CliError(
+      "API_RESPONSE_INVALID_JSON",
+      "The API response was not valid JSON.",
+      {
+        hint: "Check the API endpoint and response content type.",
+        exitCode: 5,
+      },
+    );
+  }
+
+  const parsed = schema.safeParse(payload);
+  if (!parsed.success) {
+    throw new CliError(
+      "API_RESPONSE_INVALID",
+      "The API response did not match the expected schema.",
+      {
+        hint: "Check the API version and update the response schema only after verifying the contract.",
+        details: parsed.error.issues.map((issue) => ({
+          path: issue.path.join("."),
+          message: issue.message,
+        })),
+        exitCode: 5,
+      },
+    );
+  }
+
+  return {
+    data: parsed.data,
+    headers: response.headers,
+    status: response.status,
+  };
+}
+
 export async function requestJson<T>(
   url: string,
   schema: z.ZodType<T>,
@@ -180,4 +187,16 @@ export async function requestJson<T>(
 ): Promise<T> {
   const response = await requestJsonWithMetadata(url, schema, options);
   return response.data;
+}
+
+export async function requestText(
+  url: string,
+  options: HttpRequestOptions = {},
+): Promise<string> {
+  const response = await requestResponse(url, options);
+  try {
+    return await response.text();
+  } catch (error) {
+    throw normalizeNetworkError(error);
+  }
 }

@@ -81,6 +81,38 @@ leap-cli --json gitlab mr discussions "group/project" 123
 
 仓库内提供 `skills/gitlab-mr-review`，用于指导 Agent 组合上述命令完成 MR 评审。Skill 随 npm 包分发，但 npm 安装不会自动注册到特定 Agent；需要按所用 Agent 的 Skill 目录规范安装或复制。
 
+## Jenkins 构建查询
+
+配置 Jenkins 实例地址、用户名和该用户的 API Token：
+
+```bash
+# Bash
+export LEAP_CLI_JENKINS_URL="https://jenkins.example.com"
+export LEAP_CLI_JENKINS_USER="build-reader"
+export LEAP_CLI_JENKINS_TOKEN="<user-api-token>"
+
+# PowerShell
+$env:LEAP_CLI_JENKINS_URL = "https://jenkins.example.com"
+$env:LEAP_CLI_JENKINS_USER = "build-reader"
+$env:LEAP_CLI_JENKINS_TOKEN = "<user-api-token>"
+```
+
+也兼容 `JENKINS_URL`、`JENKINS_USER`、`JENKINS_API_TOKEN`（或 `JENKINS_TOKEN`）。Jenkins URL 可以包含反向代理上下文路径，例如 `https://ci.example.com/jenkins`。认证使用用户名和 API Token 的 HTTP Basic Authentication；凭证不放在 URL 或命令行参数中。
+
+只读命令：
+
+```bash
+leap-cli --json jenkins job get "folder/project"
+leap-cli --json jenkins job builds "folder/project" 10
+leap-cli --json jenkins build get "folder/project" 123
+leap-cli --json jenkins build get "folder/project" lastSuccessfulBuild
+leap-cli --json jenkins build log "folder/project" 123 200
+```
+
+`job builds` 的数量范围为 1-50，`build log` 默认返回最后 200 行，最多 2000 行。当前不提供触发、重试、停止或修改 Jenkins Job / Build 的命令。
+
+仓库内的 `skills/jenkins-build-diagnosis` 会组合 Job、Build 和 Console Log 查询，形成有证据的构建诊断。
+
 ## 架构
 
 ```text
@@ -89,12 +121,13 @@ src/
 ├── cli/
 │   ├── index.ts              根命令、全局选项、根钩子
 │   ├── commands/
-│   │   └── domains/           命令域定义（system、gitlab）
-│   ├── handlers/              命令处理与结果组织
+│   │   └── domains/           命令域定义（system、gitlab、jenkins）
+│   ├── handlers/              命令处理与结果组织（system、gitlab、jenkins）
 │   └── hooks/                 全局前置检查
 ├── runtime/                   本机运行时能力
 ├── api/
 │   ├── gitlab/                 GitLab REST API 与响应模型
+│   ├── jenkins/                Jenkins Remote API 与响应模型
 │   └── http/                  远端平台请求基础能力
 ├── services/                  可选：跨 API 的可复用领域编排
 ├── auth/                      认证提供者接口
@@ -112,4 +145,4 @@ docs/                           架构与调用链说明
 
 ## 当前实现边界
 
-当前包含本机 `system status` 和 GitLab MR 只读查询。GitLab 首批能力覆盖 MR 详情、Diff、Pipeline、审批状态和讨论线程。认证通过环境变量提供，API 响应由 Zod 校验；目前不包含 MR 创建、审批、合并、Pipeline 重试或其他写操作。
+当前包含本机 `system status`、GitLab MR 只读查询和 Jenkins Job / Build 只读查询。Jenkins 支持 Job 状态、最近构建、指定 Build 详情和 Console Log 尾部读取。平台认证通过环境变量提供，API 响应由 Zod 校验；不包含 GitLab MR 写操作或 Jenkins 构建触发、停止、重试和配置修改。
