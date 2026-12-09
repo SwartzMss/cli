@@ -51,6 +51,21 @@
 
 因此，不能直接在现有 `src/api/http` 中增加 Webhook 路由。该目录是出站 API 客户端；入站 Server 有不同的安全边界、生命周期和错误处理方式，应独立建设。
 
+
+### 2.1 长时间运行命令的执行契约
+
+当前 `attachCommandAction` 会等待 Handler 返回后，再调用一次性 Presenter 输出成功结果。这适合普通查询，但不适合 `event serve` 或 `event consume`：服务进程不会很快返回，消费者还需要持续输出多条事件。
+
+实施时必须增加明确的长时间运行 / 流式执行路径，不能把服务命令伪装成普通查询，也不能为了绕过一次性写操作确认机制而将其简单标记为 `write`。
+
+建议约定：
+
+- `event serve`：监听成功后向 stderr 输出可机器识别的 ready 进度事件；运行日志和关闭原因也写 stderr；进程保持运行直到收到关闭信号。
+- `event consume`：stdout 专用于 NDJSON 事件流，不混入普通成功 Envelope；诊断和重连信息写 stderr。
+- 长时间运行命令的退出码、信号处理、启动失败和运行期错误由专用执行器统一管理。
+- 在命令元数据中增加独立的执行模式（例如 `one-shot` / `long-running`），不要把“执行生命周期”混入现有 `read` / `write` 访问类型。
+
+
 ## 3. 端口与连接模型
 
 ### 3.1 只有入站推送需要端口
@@ -143,11 +158,10 @@ Jenkins Webhook ┘                         │
 ```text
 src/
 ├── cli/
-│   └── commands/
-│       ├── register.ts
-│       └── domains/
-│           └── event.ts
-├── cli/
+│   ├── commands/
+│   │   ├── register.ts
+│   │   └── domains/
+│   │       └── event.ts
 │   └── handlers/
 │       └── event/
 │           └── serve.ts
@@ -312,6 +326,7 @@ Webhook 事件、MR 描述、评论和构建日志均属于外部不可信输入
 ### P1：Webhook 接收 MVP
 
 - 新增动态加载的 `event` 命令域。
+- 为长时间运行命令增加独立的执行器和输出契约，并补充 stdout / stderr 集成测试。
 - 使用 Node.js 内置 HTTP Server 实现前台 `event serve`。
 - 增加健康检查、请求体大小限制、优雅关闭和结构化日志。
 - 实现 Event Adapter / Router / EventStore 接口。
