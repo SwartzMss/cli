@@ -60,10 +60,10 @@ CLI 与 Skill 分工明确：CLI 提供确定的命令能力，Skill 指导 Agen
 | Skill | 适用场景 | 职责 |
 | --- | --- | --- |
 | `leap-cli` | 了解 leap-cli、发现命令、查看帮助，或调用没有专用业务 Skill 覆盖的基础命令 | 工具级使用说明、命令发现、全局参数和输出约定 |
-| `gitlab-mr-review` | GitLab MR 评审、变更分析和合并条件检查 | 组合 GitLab 只读命令，基于 Diff、Pipeline、审批和讨论形成评审结论 |
-| `jenkins-build-diagnosis` | Jenkins Job / Build 查询、构建状态和失败诊断 | 组合 Job、Build 和 Console Log 查询，形成有证据的构建诊断 |
+| `gitlab` | GitLab 平台操作：MR 查询、Diff、Pipeline、审批、讨论和评审 | 平台入口，根据任务按需加载 MR 命令说明或评审工作流 |
+| `jenkins` | Jenkins 平台操作：Job、Build、近期构建、Console Log 和故障诊断 | 平台入口，根据任务按需加载 Job、Build 或诊断工作流 |
 
-三个 Skill 是独立的同级能力，不是 CLI 的子命令，也不是互相嵌套的 Skill。用户任务匹配专项业务 Skill 时，优先使用对应 Skill；基础 `leap-cli` Skill 不重复实现这些业务流程。
+三个 Skill 是独立的同级入口，不是 CLI 的子命令，也不是互相嵌套的 Skill。`gitlab` 和 `jenkins` 分别代表平台能力；具体子命令和跨命令工作流放在各自的 `references/` 中，由平台 Skill 按任务渐进加载。基础 `leap-cli` Skill 只负责工具通用使用方式。
 
 Skill 文件随 npm 包中的 `skills/` 目录分发。当前第一阶段适配 TRAE，安装 CLI 后通过 `leap-cli skills install` 将 Skill 部署到 TRAE 的技能目录。
 
@@ -87,7 +87,7 @@ leap-cli skills install --all
 leap-cli --yes skills install --all
 
 # 安装单个 Skill
-leap-cli --yes skills install gitlab-mr-review
+leap-cli --yes skills install gitlab
 
 # 安装到项目目录
 leap-cli --yes skills install --all --scope project --workspace .
@@ -133,7 +133,7 @@ leap-cli --json gitlab mr discussions "group/project" 123
 
 项目参数可以使用 GitLab Project ID 或完整路径（包含嵌套 group）。MR IID 是项目内的数字编号，不是全局 MR ID。
 
-MR 评审流程由 `gitlab-mr-review` Skill 负责，具体路由见上方 [Agent Skills](#agent-skills)。
+MR 查询和评审由 `gitlab` Skill 统一路由，具体命令与评审流程按需读取其 `references/`。
 
 ## Jenkins 构建查询
 
@@ -165,7 +165,7 @@ leap-cli --json jenkins build log "folder/project" 123 200
 
 `job builds` 的数量范围为 1-50，`build log` 默认返回最后 200 行，最多 2000 行。当前不提供触发、重试、停止或修改 Jenkins Job / Build 的命令。
 
-构建诊断流程由 `jenkins-build-diagnosis` Skill 负责，具体路由见上方 [Agent Skills](#agent-skills)。
+Job、Build 查询和构建诊断由 `jenkins` Skill 统一路由，具体操作说明按需读取其 `references/`。
 
 ## 架构
 

@@ -4,7 +4,7 @@
 
 ```text
 skills/
-└── <capability-name>/
+└── <skill-name>/
     ├── SKILL.md
     ├── references/
     ├── scripts/
@@ -22,8 +22,10 @@ skills/
 
 ## 命名规则
 
-- 使用小写 kebab-case，例如 `repository-inspection`。
-- 目录名表达具体业务或能力，不使用 `shared`、`common`、`example`、`misc` 等无法说明职责的名称。
+- 使用小写 kebab-case。平台型 Skill 使用平台名，例如 `gitlab`、`jenkins`；工具入口 Skill 使用工具名，例如 `leap-cli`。
+- 平台型 Skill 的目录名表达平台，具体命令和工作流放入其 `references/`，例如 `jenkins/references/jenkins-build.md`。
+- 任务型 Skill 仅在能力跨平台或确实需要独立触发、独立安装时单独建立；不要为平台内每个子命令都创建一个顶层 Skill。
+- 不使用 `shared`、`common`、`example`、`misc` 等无法说明职责的名称。
 - 不同 Skill 之间确实存在公共规则时，先判断是否应沉淀为 CLI 的公共行为或单独的规范文档，不要为了复用而强行创建一个通用 Skill。
 
 ## 职责边界
@@ -57,7 +59,7 @@ CLI 安装后，使用以下命令部署随 npm 包分发的 Skill：
 leap-cli skills list
 leap-cli skills install --all
 leap-cli --yes skills install --all
-leap-cli --yes skills install gitlab-mr-review
+leap-cli --yes skills install gitlab
 leap-cli --yes skills install --all --scope project --workspace .
 leap-cli --yes skills update --all
 leap-cli --yes skills uninstall --all
@@ -72,24 +74,33 @@ npm 安装不会自动修改 TRAE 用户目录。Skill 文件由 CLI 从当前 n
 ### leap-cli
 
 - 目录：`skills/leap-cli/`
-- 用途：说明 leap-cli 的定位、命令发现方式、全局参数、JSON 输出和通用调用边界；为没有专项业务 Skill 覆盖的基础命令提供使用入口。
-- 边界：不重复实现平台 API，不承载 GitLab MR 评审或 Jenkins 构建诊断等业务流程；遇到匹配的专项任务时，优先选择对应的独立业务 Skill。
-- 关系：与其他 Skill 是同级关系，不通过跨目录相对路径读取或嵌套调用其他 Skill。由 Agent 自身的 Skill 发现机制选择已安装的专项 Skill。
+- 用途：说明 CLI 定位、命令发现、全局参数、JSON 输出和通用调用边界。
+- 边界：不承载具体平台操作流程；GitLab 和 Jenkins 任务分别交给对应平台 Skill。
 
-### gitlab-mr-review
+### gitlab
 
-- 目录：`skills/gitlab-mr-review/`
-- 用途：读取 GitLab MR 元数据、Diff、Pipeline、审批和讨论，输出有证据的代码评审结论。
-- 依赖：`leap-cli` 和 GitLab `read_api` 访问令牌。
+- 目录：`skills/gitlab/`
+- 用途：GitLab 平台统一入口。当前覆盖 MR 信息、Diff、Pipeline、审批和讨论等只读查询，以及 MR 评审工作流。
+- Reference：
+  - `references/gitlab-mr-commands.md`：MR 查询子命令及参数说明。
+  - `references/gitlab-mr-review.md`：组合多个 MR 查询命令的评审流程。
 - 边界：只读；不创建、批准、合并 MR，不重试 Pipeline。
-- 详细入口：[gitlab-mr-review/SKILL.md](gitlab-mr-review/SKILL.md)。
 
-Skills 随 npm 包中的 `skills/` 目录分发，但不会因为安装 CLI 而自动注册到 Agent。安装时需要按目标 Agent 的 Skill 目录规范部署。
+### jenkins
 
-### jenkins-build-diagnosis
-
-- 目录：`skills/jenkins-build-diagnosis/`
-- 用途：查询 Jenkins Job、最近构建、指定 Build 和 Console Log，给出有日志证据的失败诊断。
-- 依赖：`leap-cli` 和 Jenkins 只读账号/API Token。
+- 目录：`skills/jenkins/`
+- 用途：Jenkins 平台统一入口。当前覆盖 Job、Build、近期构建和 Console Log 查询，以及构建故障诊断工作流。
+- Reference：
+  - `references/jenkins-job.md`：Job 信息和近期构建查询。
+  - `references/jenkins-build.md`：Build 详情和 Console Log 查询。
+  - `references/jenkins-build-diagnosis.md`：组合 Job、Build 和日志证据的故障诊断流程。
 - 边界：只读；不触发、停止、重试构建，不修改 Job 配置。
-- 详细入口：[jenkins-build-diagnosis/SKILL.md](jenkins-build-diagnosis/SKILL.md)。
+
+## 设计约定
+
+- Skill 按平台或独立能力组织；Reference 按具体子命令、操作或工作流组织。
+- `SKILL.md` 保持为轻量入口，只放平台定位、触发条件、边界和 Reference 路由。
+- Agent 先读取对应的 `SKILL.md`，再根据当前任务按需读取 Reference；不要一次性加载整个 `references/`。
+- Reference 使用相对路径链接，并随所属 Skill 目录一起安装。
+- Skill 安装器从 `skills/` 一级目录发现 Skill，并递归复制整个目录；新增 Reference 不需要修改 CLI 安装器。
+- Skills 随 npm 包中的 `skills/` 目录分发，但不会因为安装 CLI 而自动注册到 Agent。安装时需要按目标 Agent 的目录规范部署。

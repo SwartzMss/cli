@@ -11,7 +11,7 @@ metadata:
 
 ## 适用场景
 
-说明用户提出什么需求时应使用本 Skill。
+说明用户提出什么需求时应使用本 Skill。平台型 Skill 应以平台名命名，并在 references/ 中按子命令或工作流拆分详细说明。
 
 ## 不适用场景
 
@@ -39,7 +39,7 @@ leap-cli --json <domain> <action>
 
 ## 命令参考
 
-列出常用命令，并链接到按需读取的 reference：
+列出常用命令，并按任务路由到按需读取的 reference；不要在入口 Skill 中堆叠所有子命令的详细说明：
 
 - [详细操作说明](references/operation-guide.md)
 

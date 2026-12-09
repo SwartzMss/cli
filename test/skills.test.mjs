@@ -40,7 +40,7 @@ async function isMissing(path) {
 test("TRAE Skills can be listed, previewed, installed, updated, and safely uninstalled", async () => {
   const workspace = await mkdtemp(join(tmpdir(), "leap-cli-trae-skills-"));
   const targetRoot = join(workspace, ".trae", "skills");
-  const skillDirectory = join(targetRoot, "gitlab-mr-review");
+  const skillDirectory = join(targetRoot, "gitlab");
   const markerPath = join(skillDirectory, ".leap-cli-managed.json");
 
   try {
@@ -52,16 +52,18 @@ test("TRAE Skills can be listed, previewed, installed, updated, and safely unins
     assert.equal(list.payload.data.agent, "TRAE");
     assert.equal(list.payload.data.scope, "project");
     assert.ok(
-      list.payload.data.skills.some((skill) => skill.name === "gitlab-mr-review"),
+      list.payload.data.skills.some((skill) => skill.name === "gitlab"),
     );
+    assert.ok(list.payload.data.skills.some((skill) => skill.name === "jenkins"));
+    assert.ok(list.payload.data.skills.some((skill) => skill.name === "leap-cli"));
     assert.equal(
-      list.payload.data.skills.find((skill) => skill.name === "gitlab-mr-review").status,
+      list.payload.data.skills.find((skill) => skill.name === "gitlab").status,
       "not-installed",
     );
     assert.equal(await isMissing(join(workspace, ".trae")), true);
 
     const preview = runJson([
-      "skills", "install", "gitlab-mr-review",
+      "skills", "install", "gitlab",
       "--scope", "project", "--workspace", workspace,
     ]);
     assert.equal(preview.exitCode, 0, preview.stderr);
@@ -70,21 +72,23 @@ test("TRAE Skills can be listed, previewed, installed, updated, and safely unins
     assert.equal(await isMissing(skillDirectory), true);
 
     const installed = runJson([
-      "--yes", "skills", "install", "gitlab-mr-review",
+      "--yes", "skills", "install", "gitlab",
       "--scope", "project", "--workspace", workspace,
     ]);
     assert.equal(installed.exitCode, 0, installed.stderr);
     assert.equal(installed.payload.status, "success");
-    assert.deepEqual(installed.payload.data.installed, ["gitlab-mr-review"]);
-    assert.match(await readFile(join(skillDirectory, "SKILL.md"), "utf8"), /name: gitlab-mr-review/);
+    assert.deepEqual(installed.payload.data.installed, ["gitlab"]);
+    assert.match(await readFile(join(skillDirectory, "SKILL.md"), "utf8"), /name: gitlab/);
+    assert.match(await readFile(join(skillDirectory, "references", "gitlab-mr.md"), "utf8"), /gitlab mr get/);
+    assert.match(await readFile(join(skillDirectory, "references", "gitlab-mr-review.md"), "utf8"), /评审结论/);
 
     const marker = JSON.parse(await readFile(markerPath, "utf8"));
     assert.equal(marker.managedBy, "leap-cli");
-    assert.equal(marker.skillName, "gitlab-mr-review");
+    assert.equal(marker.skillName, "gitlab");
     assert.equal(typeof marker.packageVersion, "string");
 
     const updatePreview = runJson([
-      "skills", "update", "gitlab-mr-review",
+      "skills", "update", "gitlab",
       "--scope", "project", "--workspace", workspace,
     ]);
     assert.equal(updatePreview.exitCode, 0, updatePreview.stderr);
@@ -94,16 +98,16 @@ test("TRAE Skills can be listed, previewed, installed, updated, and safely unins
     const localFile = join(skillDirectory, "local-edit.txt");
     await writeFile(localFile, "local custom content", "utf8");
     const updated = runJson([
-      "--yes", "skills", "update", "gitlab-mr-review",
+      "--yes", "skills", "update", "gitlab",
       "--scope", "project", "--workspace", workspace,
     ]);
     assert.equal(updated.exitCode, 0, updated.stderr);
     assert.equal(updated.payload.status, "success");
-    assert.deepEqual(updated.payload.data.updated, ["gitlab-mr-review"]);
+    assert.deepEqual(updated.payload.data.updated, ["gitlab"]);
     assert.equal(await isMissing(localFile), true);
 
     const uninstallPreview = runJson([
-      "skills", "uninstall", "gitlab-mr-review",
+      "skills", "uninstall", "gitlab",
       "--scope", "project", "--workspace", workspace,
     ]);
     assert.equal(uninstallPreview.exitCode, 0, uninstallPreview.stderr);
@@ -111,19 +115,19 @@ test("TRAE Skills can be listed, previewed, installed, updated, and safely unins
     assert.equal(await isMissing(skillDirectory), false);
 
     const uninstalled = runJson([
-      "--yes", "skills", "uninstall", "gitlab-mr-review",
+      "--yes", "skills", "uninstall", "gitlab",
       "--scope", "project", "--workspace", workspace,
     ]);
     assert.equal(uninstalled.exitCode, 0, uninstalled.stderr);
     assert.equal(uninstalled.payload.status, "success");
-    assert.deepEqual(uninstalled.payload.data.uninstalled, ["gitlab-mr-review"]);
+    assert.deepEqual(uninstalled.payload.data.uninstalled, ["gitlab"]);
     assert.equal(await isMissing(skillDirectory), true);
 
     await mkdir(skillDirectory, { recursive: true });
     const userFile = join(skillDirectory, "SKILL.md");
     await writeFile(userFile, "user-owned skill", "utf8");
     const conflict = runJson([
-      "--yes", "skills", "install", "gitlab-mr-review",
+      "--yes", "skills", "install", "gitlab",
       "--scope", "project", "--workspace", workspace,
     ]);
     assert.notEqual(conflict.exitCode, 0);
