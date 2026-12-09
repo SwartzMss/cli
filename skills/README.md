@@ -44,6 +44,29 @@ skills/
 
 Skill 应通过相对路径引用自身的 references、scripts 和 assets，不依赖用户机器上的固定绝对路径。
 
+## TRAE 安装与管理
+
+当前第一阶段只适配 TRAE，Skill 源目录仍是仓库根目录的 `skills/`。
+
+- 全局目录：Windows 为 `%USERPROFILE%/.trae-cn/skills/`；macOS / Linux 为 `~/.trae-cn/skills/`。
+- 项目目录：`<workspace>/.trae/skills/`。
+
+CLI 安装后，使用以下命令部署随 npm 包分发的 Skill：
+
+```bash
+leap-cli skills list
+leap-cli skills install --all
+leap-cli --yes skills install --all
+leap-cli --yes skills install gitlab-mr-review
+leap-cli --yes skills install --all --scope project --workspace .
+leap-cli --yes skills update --all
+leap-cli --yes skills uninstall --all
+```
+
+安装、更新和卸载默认只预览；必须在 `skills` 命令域前添加全局 `--yes` 才会修改文件。安装不会覆盖未由 leap-cli 管理的同名目录；更新和卸载也只处理带有合法 `.leap-cli-managed.json` 标记的 Skill。更新会替换已管理目录的内容。
+
+npm 安装不会自动修改 TRAE 用户目录。Skill 文件由 CLI 从当前 npm 包内的 `skills/` 目录复制，不需要访问外网。
+
 ## 当前 Skills
 
 ### leap-cli

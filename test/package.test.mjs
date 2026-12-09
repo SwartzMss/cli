@@ -12,3 +12,10 @@ test("npm exposes the compiled entrypoint as the leap-cli command", () => {
     "leap-cli": "./dist/cli.js",
   });
 });
+
+
+test("npm package includes the CLI output and bundled Skills", () => {
+  assert.ok(packageInfo.files.includes("dist"));
+  assert.ok(packageInfo.files.includes("skills"));
+  assert.equal(packageInfo.scripts.postinstall, undefined);
+});
