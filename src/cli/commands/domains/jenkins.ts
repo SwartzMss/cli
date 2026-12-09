@@ -2,14 +2,6 @@ import type { Command } from "commander";
 import type { CliContext } from "../../context.js";
 import { attachCommandAction } from "../execute.js";
 import { setCommandMetadata } from "../metadata.js";
-import {
-  handleJenkinsBuildGet,
-  handleJenkinsBuildLog,
-} from "../../handlers/jenkins/builds.js";
-import {
-  handleJenkinsJobBuilds,
-  handleJenkinsJobGet,
-} from "../../handlers/jenkins/jobs.js";
 
 function registerReadCommand<TArgs extends readonly string[]>(
   command: Command,
@@ -35,7 +27,10 @@ export function registerDomain(program: Command): void {
       .description("Get job state and latest build summaries.")
       .argument("<job>", "Jenkins job full name (folder/job)"),
     "jenkins job get",
-    handleJenkinsJobGet,
+    async (context, job: string) => {
+      const handler = await import("../../handlers/jenkins/jobs.js");
+      return handler.handleJenkinsJobGet(context, job);
+    },
   );
 
   registerReadCommand(
@@ -45,7 +40,10 @@ export function registerDomain(program: Command): void {
       .argument("<job>", "Jenkins job full name (folder/job)")
       .argument("[limit]", "Number of recent builds (1-50)", "10"),
     "jenkins job builds",
-    handleJenkinsJobBuilds,
+    async (context, job: string, limit: string) => {
+      const handler = await import("../../handlers/jenkins/jobs.js");
+      return handler.handleJenkinsJobBuilds(context, job, limit);
+    },
   );
 
   const build = jenkins
@@ -59,7 +57,10 @@ export function registerDomain(program: Command): void {
       .argument("<job>", "Jenkins job full name (folder/job)")
       .argument("<build>", "Build number or last-build selector"),
     "jenkins build get",
-    handleJenkinsBuildGet,
+    async (context, job: string, build: string) => {
+      const handler = await import("../../handlers/jenkins/builds.js");
+      return handler.handleJenkinsBuildGet(context, job, build);
+    },
   );
 
   registerReadCommand(
@@ -70,6 +71,9 @@ export function registerDomain(program: Command): void {
       .argument("<build>", "Build number or last-build selector")
       .argument("[tail-lines]", "Number of trailing log lines (1-2000)", "200"),
     "jenkins build log",
-    handleJenkinsBuildLog,
+    async (context, job: string, build: string, tailLines: string) => {
+      const handler = await import("../../handlers/jenkins/builds.js");
+      return handler.handleJenkinsBuildLog(context, job, build, tailLines);
+    },
   );
 }

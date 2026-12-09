@@ -1,4 +1,3 @@
-import type { CliContext } from "../../cli/context.js";
 import {
   buildGitLabProjectPath,
   requestGitLabJson,
@@ -53,12 +52,12 @@ function normalizeDiscussion(discussion: MergeRequestDiscussion) {
 }
 
 export async function getMergeRequest(
-  context: CliContext,
+  timeoutMs: number,
   project: string,
   iid: number,
 ) {
   const response = await requestGitLabJson(
-    context,
+    timeoutMs,
     mergeRequestPath(project, iid),
     MergeRequestSchema,
   );
@@ -100,12 +99,12 @@ export async function getMergeRequest(
 }
 
 export async function getMergeRequestDiffs(
-  context: CliContext,
+  timeoutMs: number,
   project: string,
   iid: number,
 ) {
   const result = await requestGitLabList(
-    context,
+    timeoutMs,
     mergeRequestPath(project, iid) + "/diffs",
     MergeRequestDiffSchema,
   );
@@ -129,12 +128,12 @@ export async function getMergeRequestDiffs(
 }
 
 export async function getMergeRequestPipelines(
-  context: CliContext,
+  timeoutMs: number,
   project: string,
   iid: number,
 ) {
   const result = await requestGitLabList(
-    context,
+    timeoutMs,
     mergeRequestPath(project, iid) + "/pipelines",
     MergeRequestPipelineSchema,
   );
@@ -158,12 +157,12 @@ export async function getMergeRequestPipelines(
 }
 
 export async function getMergeRequestApprovals(
-  context: CliContext,
+  timeoutMs: number,
   project: string,
   iid: number,
 ) {
   const response = await requestGitLabJson(
-    context,
+    timeoutMs,
     mergeRequestPath(project, iid) + "/approvals",
     MergeRequestApprovalSchema,
   );
@@ -188,12 +187,12 @@ export async function getMergeRequestApprovals(
 }
 
 export async function getMergeRequestDiscussions(
-  context: CliContext,
+  timeoutMs: number,
   project: string,
   iid: number,
 ) {
   const result = await requestGitLabList(
-    context,
+    timeoutMs,
     mergeRequestPath(project, iid) + "/discussions",
     MergeRequestDiscussionsSchema,
   );

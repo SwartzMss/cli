@@ -40,7 +40,7 @@ export async function handleJenkinsJobGet(
   context: CliContext,
   job: string,
 ) {
-  return getJenkinsJob(context, validateJob(job));
+  return getJenkinsJob(context.timeoutMs, validateJob(job));
 }
 
 export async function handleJenkinsJobBuilds(
@@ -49,7 +49,7 @@ export async function handleJenkinsJobBuilds(
   limit: string,
 ) {
   return getJenkinsJobBuilds(
-    context,
+    context.timeoutMs,
     validateJob(job),
     parsePositiveInteger(limit, "Build limit", 50),
   );

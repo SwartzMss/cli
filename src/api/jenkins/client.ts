@@ -1,5 +1,4 @@
 import type { z } from "zod";
-import type { CliContext } from "../../cli/context.js";
 import { CliError } from "../../utils/errors.js";
 import {
   requestJsonWithMetadata,
@@ -62,8 +61,8 @@ function buildUrl(baseUrl: string, path: string): URL {
   return new URL(path.replace(/^\/+/, ""), baseUrl.replace(/\/+$/, "") + "/");
 }
 
-function getRequestOptions(context: CliContext) {
-  const config = getJenkinsConfig(context);
+function getRequestOptions(timeoutMs: number) {
+  const config = getJenkinsConfig(timeoutMs);
   return {
     config,
     options: {
@@ -117,12 +116,12 @@ function normalizeJenkinsError(error: unknown): never {
 }
 
 export async function requestJenkinsJson<T>(
-  context: CliContext,
+  timeoutMs: number,
   path: string,
   schema: z.ZodType<T>,
   query?: Record<string, string | number>,
 ): Promise<JsonResponse<T>> {
-  const { config, options } = getRequestOptions(context);
+  const { config, options } = getRequestOptions(timeoutMs);
   const url = buildUrl(config.baseUrl, path);
 
   for (const [key, value] of Object.entries(query ?? {})) {
@@ -137,10 +136,10 @@ export async function requestJenkinsJson<T>(
 }
 
 export async function requestJenkinsText(
-  context: CliContext,
+  timeoutMs: number,
   path: string,
 ): Promise<string> {
-  const { config, options } = getRequestOptions(context);
+  const { config, options } = getRequestOptions(timeoutMs);
   const url = buildUrl(config.baseUrl, path);
 
   try {

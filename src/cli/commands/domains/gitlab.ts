@@ -1,13 +1,7 @@
 import type { Command } from "commander";
+import type { CliContext } from "../../context.js";
 import { attachCommandAction } from "../execute.js";
 import { setCommandMetadata } from "../metadata.js";
-import {
-  handleMergeRequestApprovals,
-  handleMergeRequestDiffs,
-  handleMergeRequestDiscussions,
-  handleMergeRequestGet,
-  handleMergeRequestPipelines,
-} from "../../handlers/gitlab/merge-requests.js";
 
 export function registerDomain(program: Command): void {
   const gitlab = program
@@ -22,27 +16,42 @@ export function registerDomain(program: Command): void {
     {
       name: "get",
       description: "Get merge request details and mergeability status.",
-      handler: handleMergeRequestGet,
+      handler: async (context: CliContext, project: string, iid: string) => {
+        const handler = await import("../../handlers/gitlab/merge-requests.js");
+        return handler.handleMergeRequestGet(context, project, iid);
+      },
     },
     {
       name: "diff",
       description: "List changed files and unified diffs.",
-      handler: handleMergeRequestDiffs,
+      handler: async (context: CliContext, project: string, iid: string) => {
+        const handler = await import("../../handlers/gitlab/merge-requests.js");
+        return handler.handleMergeRequestDiffs(context, project, iid);
+      },
     },
     {
       name: "pipelines",
       description: "List pipelines associated with the merge request.",
-      handler: handleMergeRequestPipelines,
+      handler: async (context: CliContext, project: string, iid: string) => {
+        const handler = await import("../../handlers/gitlab/merge-requests.js");
+        return handler.handleMergeRequestPipelines(context, project, iid);
+      },
     },
     {
       name: "approvals",
       description: "Get approval state and approvers.",
-      handler: handleMergeRequestApprovals,
+      handler: async (context: CliContext, project: string, iid: string) => {
+        const handler = await import("../../handlers/gitlab/merge-requests.js");
+        return handler.handleMergeRequestApprovals(context, project, iid);
+      },
     },
     {
       name: "discussions",
       description: "List review discussions and unresolved threads.",
-      handler: handleMergeRequestDiscussions,
+      handler: async (context: CliContext, project: string, iid: string) => {
+        const handler = await import("../../handlers/gitlab/merge-requests.js");
+        return handler.handleMergeRequestDiscussions(context, project, iid);
+      },
     },
   ] as const;
 
@@ -58,7 +67,7 @@ export function registerDomain(program: Command): void {
       access: "read",
     });
 
-    attachCommandAction(command, async (context, project: string, iid: string) =>
+    attachCommandAction(command, (context, project: string, iid: string) =>
       item.handler(context, project, iid),
     );
   }

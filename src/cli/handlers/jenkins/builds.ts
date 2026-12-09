@@ -43,7 +43,7 @@ export async function handleJenkinsBuildGet(
   job: string,
   build: string,
 ) {
-  return getJenkinsBuild(context, validateJob(job), build);
+  return getJenkinsBuild(context.timeoutMs, validateJob(job), build);
 }
 
 export async function handleJenkinsBuildLog(
@@ -53,7 +53,7 @@ export async function handleJenkinsBuildLog(
   tailLines: string,
 ) {
   return getJenkinsBuildLog(
-    context,
+    context.timeoutMs,
     validateJob(job),
     build,
     parseTailLines(tailLines),

@@ -1,5 +1,4 @@
 import type { AuthProvider } from "../../auth/index.js";
-import type { CliContext } from "../../cli/context.js";
 import { CliError } from "../../utils/errors.js";
 
 export interface GitLabConfig {
@@ -12,7 +11,7 @@ function firstConfigured(...values: (string | undefined)[]): string | undefined 
   return values.find((value) => value !== undefined && value.trim() !== "")?.trim();
 }
 
-export function getGitLabConfig(context: CliContext): GitLabConfig {
+export function getGitLabConfig(timeoutMs: number): GitLabConfig {
   const configuredUrl = firstConfigured(
     process.env.LEAP_CLI_GITLAB_URL,
     process.env.GITLAB_URL,
@@ -79,6 +78,6 @@ export function getGitLabConfig(context: CliContext): GitLabConfig {
     authProvider: {
       getAccessToken: async () => token!,
     },
-    timeoutMs: context.timeoutMs,
+    timeoutMs,
   };
 }

@@ -74,6 +74,7 @@ src/
 │   └── http/
 │       ├── client.ts
 │       └── runtime.ts
+├── services/                  可选：跨 API 的可复用领域编排
 ├── auth/
 │   └── index.ts
 ├── presenters/
@@ -89,7 +90,6 @@ src/
     └── process/
         └── run-command.ts
 
-services/ 仅在出现可复用的跨 API 领域编排时创建
 ```
 
 ### 目录职责
@@ -138,7 +138,7 @@ services/ 仅在出现可复用的跨 API 领域编排时创建
 - CLI 启动时只加载入口、全局选项、根钩子、命令域元数据和基础 Presenter。
 - 根帮助只注册域名称和描述，不 import 所有域的命令实现。
 - 识别到第一个命令域后，动态 import 该域的命令树。
-- 叶子命令执行时才动态 import 对应 Handler。
+- 命令域模块只定义命令、元数据和动作回调；叶子命令执行时才动态 import 对应 Handler，不在域模块顶部静态导入 Handler。
 - Handler 在实际执行时再加载需要的 Runtime、API 或 Service。
 - 禁止在公共 barrel 文件中静态 re-export 所有业务域，否则会破坏按需加载。
 
@@ -179,6 +179,7 @@ services/ 仅在出现可复用的跨 API 领域编排时创建
 - 请求超时由根钩子统一配置，也允许单次请求覆盖。
 - 自动重试只允许幂等方法；写入类 POST / PATCH / DELETE 不自动重试，避免重复副作用。
 - 认证由平台 API 配置或可注入的 AuthProvider 提供，不在 Handler 或 Service 中直接读取 Token。
+- API 层只接收请求所需的参数（例如 `timeoutMs`）和认证 Provider，不导入 `CliContext`，也不依赖 `src/cli`。
 - 代理配置尚未实现；内网环境确认需要代理后，再增加统一代理适配。
 
 本机 Runtime 不属于远端 API，不需要经过 HTTP 客户端或 API 响应 Schema。
