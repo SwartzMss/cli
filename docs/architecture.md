@@ -232,15 +232,32 @@ Agent 应优先根据错误码和修复提示恢复，不应解析自然语言�
 
 ## 11. CLI 与 Skill 的关系
 
-CLI 提供确定、可验证的平台访问命令；业务 Skill 描述 Agent 何时调用这些命令，以及如何根据任务目标组合多条命令。
+CLI 提供确定、可验证的平台访问命令；Skill 为 Agent 提供工具使用说明或具体业务场景的执行方法。两者分工，不互相替代。
 
-- `leap-cli` 是命令行工具，不是一个面向具体业务场景的 Skill。
-- 不单独创建“leap-cli 通用 Skill”；命令组织、参数和输出契约由 CLI 帮助和本文档说明。
-- 业务 Skill 负责场景识别、调用顺序、结果关联、业务判断和最终产物。
-- Skill 不重复实现 CLI 已有的平台认证和 API 访问逻辑。
-- Skill 可以随 npm 包放在 `skills/` 目录分发，但安装 npm 包不会自动将 Skill 注册到特定 Agent。
+### Skill 类型
 
-Skill 调用 CLI 时优先使用 JSON 模式，并根据 `status`、`data` 和 `error` 字段处理结果。
+| 类型 | 当前 Skill | 职责 |
+| --- | --- | --- |
+| 工具级入口 | `skills/leap-cli/` | 说明 leap-cli 的定位、命令发现方式、全局参数、JSON 输出和通用调用边界；承接没有专项业务 Skill 覆盖的基础命令 |
+| 业务工作流 | `skills/gitlab-mr-review/` | 组合 GitLab MR 元数据、Diff、Pipeline、审批和讨论查询，完成有证据的 MR 评审 |
+| 业务工作流 | `skills/jenkins-build-diagnosis/` | 组合 Jenkins Job、Build 和 Console Log 查询，完成有证据的构建诊断 |
+
+### 职责边界
+
+- `leap-cli` 是可执行命令行工具，负责参数解析、确定性执行、平台 API 访问、响应校验和统一输出。
+- `leap-cli` 基础 Skill 是工具级使用入口，不是 CLI 的业务执行层，也不是承载所有公共规则的 `common/shared` Skill。
+- 基础 Skill 负责工具定位、命令发现、通用调用约定和专项 Skill 路由；不复制业务 Skill 的操作步骤。
+- 业务 Skill 负责场景识别、调用顺序、结果关联、业务判断和最终产物；不重复实现 CLI 已有的平台认证和 API 访问逻辑。
+- 基础 Skill 与业务 Skill 是 `skills/` 下的独立同级能力，不是父子 Skill。不要通过 `../other-skill/SKILL.md` 跨目录读取或假设可以嵌套调用。
+- 当任务匹配 GitLab MR 评审或 Jenkins 构建诊断时，优先选择对应业务 Skill；其他未被专项 Skill 覆盖的命令任务才使用基础 Skill。
+- 各 Skill 应分别按目标 Agent 的规范安装或注册，由 Agent 自身的 Skill 发现机制根据描述选择能力。安装 npm 包只会分发 `skills/` 文件，不代表自动注册到 Agent。
+
+### CLI 调用约定
+
+- 执行前先用 `leap-cli --help`、`leap-cli <domain> --help` 或叶子命令的 `--help` 发现真实支持的命令和参数，不猜测命令或选项。
+- 调用 CLI 时优先使用 JSON 模式，并根据 `status`、`data` 和 `error` 字段处理结果。
+- 全局参数放在第一个命令域之前；凭证不放入命令参数、日志或对话内容。
+- 写操作遵循 CLI 的统一安全策略；只有获得用户明确授权后才提交，`--dry-run` 始终优先。
 
 ## 12. GitLab MR 只读能力
 
