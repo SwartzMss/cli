@@ -32,7 +32,7 @@ jobs:
           test -s "$archive"
           contents="$(tar -tzf "$archive")"
           grep -qx 'package-lock.json' <<< "$contents"
-          grep -q '^\.offline-npm-cache/content-v2/' <<< "$contents"
+          grep -q '^\.offline-npm-cache/_cacache/content-v2/' <<< "$contents"
           grep -q '"typescript"' package-lock.json
           grep -q '"@types/node"' package-lock.json
 
