@@ -378,3 +378,9 @@ npm run check
 - npm 包的 `files` 已包含根目录 `skills/`，管理器从当前安装包本地读取 Skill，不访问 GitHub 或其他远程服务。
 
 命令域注册位于 `src/cli/commands/domains/skills.ts`；本地文件复制、管理标记和作用域解析位于 `src/cli/handlers/skills/manager.ts`。管理器只依赖 Node.js 内置文件系统、路径和操作系统模块，不新增运行时依赖。
+
+## 16. Linux Debug / Core Analysis 设计
+
+Linux 优先的 Debug 域设计见 [debug-core-design.md](debug-core-design.md)。该文档目前是设计提案，不代表 Debug 命令已经实现。
+
+第一阶段只规划 Linux 本机 Core/ELF 分析，沿用现有命令懒加载、Handler、Runtime、Presenter 和 Skill 分发机制；leap-cli 不调用 Agent Runtime，AI 通过 Skill 和 Shell 自主组合 CLI 命令。Windows、QNX、Android、MCP 和远程执行均在后续阶段评估。
