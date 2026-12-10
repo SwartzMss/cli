@@ -161,19 +161,27 @@ class Cursor {
 
   parseResults(terminator?: string): Record<string, MiValue> {
     const results: Record<string, MiValue> = {};
+    const seen = new Set<string>();
+    const repeated = new Set<string>();
 
     while (this.position < this.source.length && this.peek() !== terminator) {
       const key = this.readIdentifier();
       this.expect("=");
       const value = this.parseValue();
-      const existing = results[key];
 
-      if (existing === undefined) {
+      if (!seen.has(key)) {
         results[key] = value;
-      } else if (Array.isArray(existing)) {
-        results[key] = [...existing, value];
+        seen.add(key);
+      } else if (repeated.has(key)) {
+        const existing = results[key];
+        if (Array.isArray(existing)) {
+          results[key] = [...existing, value];
+        } else {
+          results[key] = [existing, value];
+        }
       } else {
-        results[key] = [existing, value];
+        results[key] = [results[key]!, value];
+        repeated.add(key);
       }
 
       if (this.peek() === ",") {
@@ -272,7 +280,8 @@ export function getMiArray(value: MiValue | undefined): readonly MiValue[] {
   if (Array.isArray(value)) return value;
   if (value && typeof value === "object") {
     const entries = Object.values(value);
-    return entries.length === 1 && Array.isArray(entries[0]) ? entries[0] : [];
+    if (entries.length !== 1) return [];
+    return Array.isArray(entries[0]) ? entries[0] : [entries[0]!];
   }
   return [];
 }
