@@ -393,6 +393,37 @@ export async function getCoreBacktrace(
   return { analysisId, ...data };
 }
 
+export async function getCoreBacktraces(analysisId: string) {
+  const manifest = await loadSession(analysisId);
+  const data = await withLoadedCore(manifest, async (client) => {
+    const threadRecord = await client.command("-thread-info");
+    const threads = normalizeThreads(threadRecord);
+    const backtraces: { threadId: string; frames: readonly Record<string, unknown>[] }[] = [];
+
+    for (const thread of threads) {
+      const threadId = typeof thread.id === "string" ? thread.id : "";
+      if (!/^[1-9][0-9]*$/.test(threadId)) continue;
+      await client.command(`-thread-select ${threadId}`);
+      const record = await client.command("-stack-list-frames");
+      backtraces.push({
+        threadId,
+        frames: normalizeFrames(record),
+      });
+    }
+
+    return { threads, backtraces };
+  });
+
+  for (const backtrace of data.backtraces) {
+    await writeSessionEvidence(
+      analysisId,
+      `backtrace-thread-${backtrace.threadId}.json`,
+      backtrace,
+    );
+  }
+  return { analysisId, ...data };
+}
+
 export async function getCoreFrame(
   analysisId: string,
   threadId: string,
