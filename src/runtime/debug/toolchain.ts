@@ -1,3 +1,4 @@
+import { CliError } from "../../utils/errors.js";
 import { runCommand } from "../../utils/process/run-command.js";
 
 export interface ToolInfo {
@@ -63,7 +64,7 @@ export async function inspectDebugToolchain(options: {
 export async function requireGdbVersion(executable: string): Promise<string> {
   const tool = await inspectTool("gdb", executable);
   if (!tool.available) {
-    throw new (await import("../../utils/errors.js")).CliError(
+    throw new CliError(
       "GDB_NOT_FOUND",
       "The configured GDB executable is not available.",
       {
