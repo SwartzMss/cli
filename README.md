@@ -209,7 +209,7 @@ src/
 ├── cli/
 │   ├── index.ts              根命令、全局选项、根钩子
 │   ├── commands/
-│   │   └── domains/           命令域定义（system、gitlab、jenkins、skills）
+│   │   └── domains/           命令域定义（system、gitlab、jenkins、event、skills）
 │   ├── handlers/              命令处理与结果组织（system、gitlab、jenkins、skills、event）
 │   └── hooks/                 全局前置检查
 ├── events/                    Agent 事件契约、规范化和本地存储
