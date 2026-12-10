@@ -63,15 +63,17 @@ export async function handleCoreAnalyze(options: {
   readonly solibSearchPath?: string;
   readonly sourceRoot?: string;
 }) {
+  const solibSearchPath = options.solibSearchPath
+    ? parseSolibSearchPath(options.solibSearchPath)
+    : undefined;
+
   return analyzeCore({
     corePath: options.core,
     executablePath: options.exe,
     ...(options.gdb ? { gdbPath: options.gdb } : {}),
     gdbTimeoutMs: parseGdbTimeout(options.gdbTimeout),
     ...(options.sysroot ? { sysroot: options.sysroot } : {}),
-    ...(options.solibSearchPath
-      ? { solibSearchPath: parseSolibSearchPath(options.solibSearchPath) }
-      : {}),
+    ...(solibSearchPath ? { solibSearchPath } : {}),
     ...(options.sourceRoot ? { sourceRoot: options.sourceRoot } : {}),
   });
 }
@@ -213,7 +215,6 @@ export async function handleCoreExport(
   const content = format === "json"
     ? `${JSON.stringify(bundle, null, 2)}\n`
     : renderMarkdown(bundle);
-  const extension = format === "json" ? "json" : "md";
   const fileName = format === "json" ? "core-analysis.json" : "core-report.md";
   const path = options.output
     ? await writeExternalExport(options.output, content)
