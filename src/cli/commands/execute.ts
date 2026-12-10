@@ -51,7 +51,7 @@ export function attachCommandAction<TArgs extends readonly unknown[]>(
   handler: (context: CliContext, ...args: TArgs) => Promise<unknown>,
 ): void {
   const metadata = getCommandMetadata(command);
-  if (metadata.access !== "read") {
+  if (metadata.access === "write") {
     throw new Error(
 `Write command ${metadata.name} must use attachWriteCommandAction.`,
     );

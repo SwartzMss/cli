@@ -107,6 +107,40 @@ leap-cli --yes skills uninstall --all
 - `update` 会替换对应的 leap-cli 管理目录内容；请勿在已安装目录内维护需要保留的本地修改。
 - npm 安装不会自动修改 TRAE 配置目录，Skill 部署由用户显式执行上述命令。
 
+### TRAE Notification Hook
+
+TRAE 的 Notification Hook 可以把 Agent 完成任务、等待授权或等待用户补充信息等通知事件通过 stdin 交给 leap-cli。它是本地命令调用，不需要启动 HTTP 服务或开放端口。
+
+将以下 Hook 组手动合并到现有全局 `%USERPROFILE%/.trae-cn/hooks.json`（Windows）或 `~/.trae-cn/hooks.json`（macOS / Linux），也可以放到项目级 `.trae/hooks.json`。不要覆盖已有 Hook 配置：
+
+```json
+{
+  "version": 1,
+  "hooks": {
+    "Notification": [
+      {
+        "matcher": "^(idle_prompt|permission_prompt|document_review|ask_user_question|browser_interaction)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "leap-cli event ingest --source trae-hook",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+验证和查看本机事件：
+
+```bash
+leap-cli event list --limit 20
+```
+
+默认事件目录为 `~/.leap-cli/events/`（Windows 为当前用户目录下的 `.leap-cli/events`）；可通过 `LEAP_CLI_EVENT_DIR` 覆盖。当前只接收 TRAE Notification 事件，不启动后台服务、不向外部 IM 推送，也不反向注入 TRAE 原生通知。Hook 具体字段、隐私范围和配置说明见 [TRAE Notification Hook Reference](skills/leap-cli/references/trae-notification-hook.md)。
+
 ## GitLab MR 查询
 
 配置 GitLab 实例地址和具有 `read_api` scope 的访问令牌：
@@ -176,8 +210,9 @@ src/
 │   ├── index.ts              根命令、全局选项、根钩子
 │   ├── commands/
 │   │   └── domains/           命令域定义（system、gitlab、jenkins、skills）
-│   ├── handlers/              命令处理与结果组织（system、gitlab、jenkins、skills）
+│   ├── handlers/              命令处理与结果组织（system、gitlab、jenkins、skills、event）
 │   └── hooks/                 全局前置检查
+├── events/                    Agent 事件契约、规范化和本地存储
 ├── runtime/                   本机运行时能力
 ├── api/
 │   ├── gitlab/                 GitLab REST API 与响应模型
@@ -198,4 +233,4 @@ docs/                           架构与调用链说明
 
 ## 当前实现边界
 
-当前包含本机 `system status`、GitLab MR 只读查询和 Jenkins Job / Build 只读查询。Jenkins 支持 Job 状态、最近构建、指定 Build 详情和 Console Log 尾部读取。平台认证通过环境变量提供，API 响应由 Zod 校验；不包含 GitLab MR 写操作或 Jenkins 构建触发、停止、重试和配置修改。
+当前包含本机 `system status`、TRAE Notification Hook 事件接收与本地查询、GitLab MR 只读查询和 Jenkins Job / Build 只读查询。Jenkins 支持 Job 状态、最近构建、指定 Build 详情和 Console Log 尾部读取。平台认证通过环境变量提供，API 响应由 Zod 校验；不包含 GitLab MR 写操作或 Jenkins 构建触发、停止、重试和配置修改。

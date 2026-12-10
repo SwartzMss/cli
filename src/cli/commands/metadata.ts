@@ -1,7 +1,7 @@
 import type { Command } from "commander";
 import { CliError } from "../../utils/errors.js";
 
-export type CommandAccess = "read" | "write";
+export type CommandAccess = "read" | "local" | "write";
 export type WritePolicy = "confirm" | "deny";
 
 export interface CommandMetadata {
@@ -27,7 +27,7 @@ export function getCommandMetadata(command: Command): CommandMetadata {
       "COMMAND_METADATA_REQUIRED",
       `Command "${command.name()}" does not declare its access type.`,
       {
-        hint: 'Declare command metadata with access: "read" or access: "write" before attaching its action.',
+        hint: 'Declare command metadata with access: "read", "local", or "write" before attaching its action.',
         exitCode: 2,
       },
     );
