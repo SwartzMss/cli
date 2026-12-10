@@ -20,9 +20,9 @@ export function registerDomain(program: Command): void {
     access: "local",
   });
 
-  attachCommandAction(ingest, async (_context, source: string) => {
+  attachCommandAction(ingest, async (_context, options: { source: string }) => {
     const handler = await import("../../handlers/event/ingest.js");
-    return handler.handleIngest(source);
+    return handler.handleIngest(options.source);
   });
 
   const list = event
