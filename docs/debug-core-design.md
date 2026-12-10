@@ -241,7 +241,7 @@ GDB/MI 是面向程序化控制的机器接口，提供带 token 的命令结果
 
 1. 使用 `spawn(gdbPath, ["--nx", "--quiet", "--interpreter=mi2"])` 启动独立进程。
 2. 设置确定性的 locale（例如 `LC_ALL=C`），避免诊断文本随系统语言变化。
-3. 禁止读取用户级/项目级 GDB 初始化脚本；关闭自动加载脚本和 debuginfod 网络访问。
+3. 禁止读取用户级/项目级 GDB 初始化脚本；在加载任何 ELF/Core 前先关闭 auto-load，并关闭 debuginfod 网络访问。
 4. 通过 MI 命令设置 pagination、sysroot、solib 搜索路径，加载 ELF 和 Core。
 5. 执行本次命令所需的最小 MI 操作集合。
 6. 读取并解析响应，达到结果完成条件后正常退出 GDB。
@@ -261,6 +261,8 @@ Parser 至少要支持：
 - stdout 分行、分块到达和最后一行不完整等情况。
 
 不允许将 MI 响应整体当成普通文本再用少量正则提取关键字段。
+
+MI 命令中的路径参数必须通过专门的 MI 字符串编码器转义（包括空格、反斜杠、双引号和控制字符），不能把用户输入直接拼接到 MI 命令行。MI 协议转义与 Shell 转义是两回事，不能复用 Shell quoting。
 
 ## 6. Analysis Session
 
@@ -483,3 +485,12 @@ npm run check
 本设计完成不等于 Debug 功能已经交付。只有 P0 的命令、真实 Linux Core 集成测试和 JSON 契约全部通过，才能宣称 Linux Debug CLI 可用；只有 P1 的 TRAE 多轮调试验证通过，才能宣称具备 Agent 自主取证能力。
 
 第一阶段明确不做：Windows、SSH、QNX、Android、MCP、常驻服务、LLM 集成和自动代码修复。
+
+
+## 14. 参考资料
+
+- [GDB/MI Interface（Sourceware）](https://sourceware.org/gdb/current/onlinedocs/gdb.html/GDB_002fMI.html)
+- [GDB/MI File Commands（Sourceware）](https://sourceware.org/gdb/current/onlinedocs/gdb.html/GDB_002fMI-File-Commands.html)
+- [GDB Auto-loading（Sourceware）](https://sourceware.org/gdb/current/onlinedocs/gdb.html/Auto_002dloading.html)
+- [GDB Debuginfod Settings（Sourceware）](https://sourceware.org/gdb/current/onlinedocs/gdb.html/Debuginfod-Settings.html)
+- [GDB Core Files（Sourceware）](https://sourceware.org/gdb/current/onlinedocs/gdb.html/Files.html)
