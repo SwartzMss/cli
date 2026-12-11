@@ -14,17 +14,20 @@ test("ELF inspector validates Core and executable architecture and reads Build I
   const executable = join(directory, "application.elf");
   const armExecutable = join(directory, "application-arm.elf");
   const script = [
-    "#!/usr/bin/env node",
-    'const args = process.argv.slice(2);',
-    "const path = args.at(-1) || '';",
-    'if (args.includes("-n")) {',
-    '  process.stdout.write("Displaying notes found in: .note.gnu.build-id\\n    Build ID: abcdef012345\\n");',
-    "  process.exit(0);",
-    "}",
-    'const isCore = path.includes("core.elf");',
-    'const isArm = path.includes("arm");',
-    'const machine = isArm ? "AArch64" : "Advanced Micro Devices X86-64";',
-    'process.stdout.write("ELF Header:\\n  Class:                             ELF64\\n  Data:                              little endian\\n  Type:                              " + (isCore ? "CORE (Core file)" : "DYN (Position-Independent Executable file)") + "\\n  Machine:                           " + machine + "\\n");',
+    "#!/bin/sh",
+    'if [ "$1" = "-n" ]; then',
+    '  echo "Build ID: abcdef012345"',
+    "elif [ \"$1\" = \"-S\" ]; then",
+    '  echo "Section Headers: .debug_info"',
+    "else",
+    '  case "$2" in *core.elf*) type="CORE (Core file)" ;; *) type="DYN (Position-Independent Executable file)" ;; esac',
+    '  case "$2" in *arm*) machine="AArch64" ;; *) machine="Advanced Micro Devices X86-64" ;; esac',
+    '  echo "ELF Header:"',
+    '  echo "  Class: ELF64"',
+    '  echo "  Data: little endian"',
+    '  echo "  Type: $type"',
+    '  echo "  Machine: $machine"',
+    "fi",
     "",
   ].join("\n");
 
@@ -39,6 +42,7 @@ test("ELF inspector validates Core and executable architecture and reads Build I
     assert.equal(result.compatible, true);
     assert.equal(result.architecture.machine, "Advanced Micro Devices X86-64");
     assert.equal(result.executable.buildId, "abcdef012345");
+    assert.equal(result.executable.embeddedDebugInfo, true);
 
     await assert.rejects(
       inspectCoreInputs(core, armExecutable, { executable: readelf }),
