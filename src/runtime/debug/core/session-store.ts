@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import {
   mkdir,
+  lstat,
   readFile,
   readdir,
   realpath,
@@ -162,7 +163,18 @@ export async function readAnalysisSession(
     typeof record.core.path !== "string" ||
     typeof record.executable.path !== "string" ||
     typeof record.settings.gdbPath !== "string" ||
-    typeof record.settings.gdbTimeoutMs !== "number"
+    typeof record.settings.gdbVersion !== "string" ||
+    typeof record.settings.gdbTimeoutMs !== "number" ||
+    record.settings.gdbTimeoutMs < 1000 ||
+    record.settings.gdbTimeoutMs > 300_000 ||
+    typeof record.core.size !== "number" ||
+    typeof record.core.mtimeMs !== "number" ||
+    typeof record.core.device !== "number" ||
+    typeof record.core.inode !== "number" ||
+    typeof record.executable.size !== "number" ||
+    typeof record.executable.mtimeMs !== "number" ||
+    typeof record.executable.device !== "number" ||
+    typeof record.executable.inode !== "number"
   ) {
     throw new CliError(
       "ANALYSIS_SESSION_CORRUPTED",
@@ -257,10 +269,20 @@ export async function readSessionEvidence(
   }
 
   const directory = getSessionDirectory(analysisId);
+  const path = join(directory, "evidence", fileName);
   try {
-    return JSON.parse(
-      await readFile(join(directory, "evidence", fileName), "utf8"),
-    ) as unknown;
+    const fileStat = await lstat(path);
+    if (!fileStat.isFile()) {
+      throw new CliError(
+        "ANALYSIS_EVIDENCE_CORRUPTED",
+        "An evidence entry is not a regular file.",
+        {
+          hint: "Remove the invalid evidence entry and re-run the corresponding analysis command.",
+          details: { analysisId, fileName },
+        },
+      );
+    }
+    return JSON.parse(await readFile(path, "utf8")) as unknown;
   } catch (error) {
     const code = error !== null && typeof error === "object" && "code" in error
       ? error.code
@@ -284,7 +306,8 @@ export async function listSessionEvidence(
   await readAnalysisSession(analysisId);
   let names: string[];
   try {
-    names = await readdir(join(directory, "evidence"));
+    const entries = await readdir(join(directory, "evidence"), { withFileTypes: true });
+    names = entries.filter((entry) => entry.isFile()).map((entry) => entry.name);
   } catch {
     throw new CliError(
       "ANALYSIS_EVIDENCE_READ_FAILED",
