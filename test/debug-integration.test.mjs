@@ -120,7 +120,7 @@ test("Linux Core workflow runs against a real GDB-generated Core Dump", {
     ], debugDirectory));
 
     assert.match(analysis.analysisId, /^core-[a-f0-9]{12}$/);
-    assert.equal(analysis.stop?.signal, "SIGSEGV");
+    assert.equal(analysis.stop?.signal, "SIGSEGV", JSON.stringify(analysis));
     assert.ok(analysis.threadCount >= 1);
     assert.ok(analysis.initialBacktrace.length >= 1);
 
