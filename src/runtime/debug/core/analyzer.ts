@@ -133,12 +133,14 @@ async function collectStopInfo(client: GdbMiClient): Promise<Record<string, unkn
   const signalMatch = output.match(/Program terminated with signal ([A-Z0-9]+)/);
   if (!signalMatch) return stop;
 
-  const meaningMatch = output.match(/Program terminated with signal [A-Z0-9]+, ([^\\r\\n]+)/);
+  const signalLine = output.slice(signalMatch.index ?? 0).split("\n", 1)[0] ?? "";
+  const commaIndex = signalLine.indexOf(",");
+  const signalMeaning = commaIndex >= 0 ? signalLine.slice(commaIndex + 1).trim() : "";
   return {
     ...(stop ?? {}),
     reason: stop?.reason ?? "signal-received",
     signal: signalMatch[1],
-    ...(meaningMatch?.[1] ? { signalMeaning: meaningMatch[1].trim() } : {}),
+    ...(signalMeaning ? { signalMeaning } : {}),
   };
 }
 
