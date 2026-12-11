@@ -62,6 +62,11 @@ test("CLI exposes root and selected-domain help plus version", () => {
     assert.match(coreHelp.stdout, new RegExp(command));
   }
 
+  const inspectHelp = runCli(["debug", "core", "inspect", "--help"]);
+  assert.equal(inspectHelp.status, 0);
+  assert.match(inspectHelp.stdout, /--core <path>/);
+  assert.match(inspectHelp.stdout, /--exe <path>/);
+
   const skillsHelp = runCli(["skills", "--help"]);
   assert.equal(skillsHelp.status, 0);
   assert.match(skillsHelp.stdout, /list/);
@@ -203,4 +208,18 @@ test("event ingest rejects non-Notification Hook payloads", async () => {
   } finally {
     await rm(eventDirectory, { recursive: true, force: true });
   }
+});
+
+
+test("debug doctor returns a structured local toolchain report", () => {
+  const result = runCli(["--json", "debug", "doctor"]);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout.trim().split(/\\r?\\n/).length, 1);
+
+  const envelope = JSON.parse(result.stdout);
+  assert.equal(envelope.status, "success");
+  assert.equal(typeof envelope.data.supportedHost, "boolean");
+  assert.equal(typeof envelope.data.ready, "boolean");
+  assert.equal(typeof envelope.data.tools.gdb.available, "boolean");
+  assert.equal(typeof envelope.data.tools.readelf.available, "boolean");
 });
