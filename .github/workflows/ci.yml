@@ -28,3 +28,28 @@ jobs:
 
       - name: Check
         run: npm run check
+
+  debug-integration:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 18.19.0
+
+      - name: Install native debugging tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc gdb binutils
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Build
+        run: npm run build
+
+      - name: Verify real Linux Core analysis
+        run: node --test test/debug-integration.test.mjs
