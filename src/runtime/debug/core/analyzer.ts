@@ -1,3 +1,6 @@
+import { access, realpath, stat } from "node:fs/promises";
+import { constants } from "node:fs";
+import { resolve } from "node:path";
 import { CliError } from "../../../utils/errors.js";
 import { inspectCoreInputs, type CoreInputInspection } from "../elf/inspect.js";
 import {
@@ -225,6 +228,37 @@ function validateFrameLevel(frameLevel: number): number {
   return frameLevel;
 }
 
+async function normalizeDirectory(
+  pathValue: string | undefined,
+  label: string,
+): Promise<string | undefined> {
+  if (pathValue === undefined) return undefined;
+  try {
+    const path = await realpath(pathValue);
+    const fileStat = await stat(path);
+    if (!fileStat.isDirectory()) throw new Error("Not a directory");
+    await access(path, constants.R_OK);
+    return path;
+  } catch {
+    throw new CliError(
+      "DEBUG_DIRECTORY_NOT_FOUND",
+      `The configured ${label} directory does not exist or is not readable.`,
+      {
+        hint: `Check the ${label} path and directory permissions.`,
+        details: { path: pathValue },
+        exitCode: 2,
+      },
+    );
+  }
+}
+
+function normalizeGdbPath(pathValue: string): string {
+  // Bare command names are resolved through PATH. Explicit relative or absolute
+  // paths are frozen to an absolute path so a later session command is independent
+  // of the caller's current working directory.
+  return pathValue.includes("/") ? resolve(pathValue) : pathValue;
+}
+
 async function loadSession(analysisId: string): Promise<AnalysisManifest> {
   const manifest = await readAnalysisSession(analysisId);
   await assertAnalysisInputsUnchanged(manifest);
@@ -245,17 +279,27 @@ export async function analyzeCore(
     options.corePath,
     options.executablePath,
   );
-  const gdbPath = options.gdbPath ?? "gdb";
+  const gdbPath = normalizeGdbPath(options.gdbPath ?? "gdb");
   const gdbVersion = await requireGdbVersion(gdbPath);
+  const [sysroot, sourceRoot] = await Promise.all([
+    normalizeDirectory(options.sysroot, "sysroot"),
+    normalizeDirectory(options.sourceRoot, "source root"),
+  ]);
+  const solibSearchPath = options.solibSearchPath?.length
+    ? await Promise.all(
+        options.solibSearchPath.map(async (path) => {
+          const normalized = await normalizeDirectory(path, "shared-library search");
+          return normalized!;
+        }),
+      )
+    : undefined;
   const settings: AnalysisSettings = {
     gdbPath,
     gdbVersion,
     gdbTimeoutMs: options.gdbTimeoutMs ?? 60_000,
-    ...(options.sysroot ? { sysroot: options.sysroot } : {}),
-    ...(options.solibSearchPath?.length
-      ? { solibSearchPath: options.solibSearchPath }
-      : {}),
-    ...(options.sourceRoot ? { sourceRoot: options.sourceRoot } : {}),
+    ...(sysroot ? { sysroot } : {}),
+    ...(solibSearchPath ? { solibSearchPath } : {}),
+    ...(sourceRoot ? { sourceRoot } : {}),
   };
 
   const temporaryManifest = {
