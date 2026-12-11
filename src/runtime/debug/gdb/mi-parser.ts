@@ -83,13 +83,13 @@ class Cursor {
 
       const escaped = this.take();
       switch (escaped) {
-        case "a": result += "\\x07"; break;
-        case "b": result += "\\b"; break;
-        case "f": result += "\\f"; break;
-        case "n": result += "\\n"; break;
-        case "r": result += "\\r"; break;
-        case "t": result += "\\t"; break;
-        case "v": result += "\\x0b"; break;
+        case "a": result += "\x07"; break;
+        case "b": result += "\b"; break;
+        case "f": result += "\f"; break;
+        case "n": result += "\n"; break;
+        case "r": result += "\r"; break;
+        case "t": result += "\t"; break;
+        case "v": result += "\x0b"; break;
         case "\\": result += "\\"; break;
         case '"': result += '"'; break;
         case "x": {
