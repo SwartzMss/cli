@@ -169,18 +169,14 @@ class Cursor {
       this.expect("=");
       const value = this.parseValue();
 
-      if (!seen.has(key)) {
+      const existing = results[key];
+      if (!seen.has(key) || existing === undefined) {
         results[key] = value;
         seen.add(key);
-      } else if (repeated.has(key)) {
-        const existing = results[key];
-        if (Array.isArray(existing)) {
-          results[key] = [...existing, value];
-        } else {
-          results[key] = [existing, value];
-        }
+      } else if (repeated.has(key) && Array.isArray(existing)) {
+        results[key] = [...existing, value];
       } else {
-        results[key] = [results[key]!, value];
+        results[key] = [existing, value];
         repeated.add(key);
       }
 
