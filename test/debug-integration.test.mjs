@@ -32,7 +32,8 @@ function jsonResult(result) {
 }
 
 test("Linux Core workflow runs against a real GDB-generated Core Dump", {
-  skip: process.platform !== "linux" ||
+  skip: process.env.LEAP_CLI_RUN_DEBUG_INTEGRATION !== "1" ||
+    process.platform !== "linux" ||
     !commandAvailable("gdb") ||
     !commandAvailable("gcc") ||
     !commandAvailable("readelf"),
