@@ -233,4 +233,4 @@ docs/                           架构与调用链说明
 
 ## 当前实现边界
 
-当前包含本机 `system status`、TRAE Notification Hook 事件接收与本地查询、GitLab MR 只读查询和 Jenkins Job / Build 只读查询。Jenkins 支持 Job 状态、最近构建、指定 Build 详情和 Console Log 尾部读取。平台认证通过环境变量提供，API 响应由 Zod 校验；不包含 GitLab MR 写操作或 Jenkins 构建触发、停止、重试和配置修改。
+当前包含本机 `system status`、TRAE Notification Hook 事件接收与本地查询、Linux Core Dump 分析、GitLab MR 只读查询和 Jenkins Job / Build 只读查询。Jenkins 支持 Job 状态、最近构建、指定 Build 详情和 Console Log 尾部读取。平台认证通过环境变量提供，API 响应由 Zod 校验；不包含 GitLab MR 写操作或 Jenkins 构建触发、停止、重试和配置修改。
