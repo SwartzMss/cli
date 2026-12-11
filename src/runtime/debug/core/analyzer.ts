@@ -112,9 +112,60 @@ function normalizeLibraries(record: MiRecord): readonly Record<string, unknown>[
   });
 }
 
+const LINUX_SIGNAL_NAMES: Readonly<Record<number, string>> = {
+  1: "SIGHUP",
+  2: "SIGINT",
+  3: "SIGQUIT",
+  4: "SIGILL",
+  5: "SIGTRAP",
+  6: "SIGABRT",
+  7: "SIGBUS",
+  8: "SIGFPE",
+  9: "SIGKILL",
+  10: "SIGUSR1",
+  11: "SIGSEGV",
+  12: "SIGUSR2",
+  13: "SIGPIPE",
+  14: "SIGALRM",
+  15: "SIGTERM",
+  16: "SIGSTKFLT",
+  17: "SIGCHLD",
+  18: "SIGCONT",
+  19: "SIGSTOP",
+  20: "SIGTSTP",
+  21: "SIGTTIN",
+  22: "SIGTTOU",
+  23: "SIGURG",
+  24: "SIGXCPU",
+  25: "SIGXFSZ",
+  26: "SIGVTALRM",
+  27: "SIGPROF",
+  28: "SIGWINCH",
+  29: "SIGIO",
+  30: "SIGPWR",
+  31: "SIGSYS",
+};
+
 async function collectStopInfo(client: GdbMiClient): Promise<Record<string, unknown> | null> {
   const stop = normalizeStopRecord(client.notifications);
   if (stop?.signal) return stop;
+
+  // On Linux, GDB exposes the Core's siginfo_t through the $_siginfo
+  // convenience variable. Prefer this structured value when available.
+  try {
+    const signalRecord = await client.command("-data-evaluate-expression $_siginfo.si_signo");
+    const signalNumber = Number(getMiString(signalRecord.results?.value));
+    const signal = LINUX_SIGNAL_NAMES[signalNumber];
+    if (signal) {
+      return {
+        ...(stop ?? {}),
+        reason: stop?.reason ?? "signal-received",
+        signal,
+      };
+    }
+  } catch {
+    // Older GDB builds or Core files without NT_SIGINFO may not expose $_siginfo.
+  }
 
   // GDB does not consistently attach the original signal to the MI *stopped
   // record when a Core file is selected. "info program" is a stable fallback.
