@@ -146,14 +146,23 @@ export async function readAnalysisSession(
     );
   }
 
+  const record = value !== null && typeof value === "object" && !Array.isArray(value)
+    ? value as Record<string, unknown>
+    : undefined;
+  const isRecord = (item: unknown): item is Record<string, unknown> =>
+    item !== null && typeof item === "object" && !Array.isArray(item);
+
   if (
-    value === null ||
-    typeof value !== "object" ||
-    (value as Record<string, unknown>).schemaVersion !== 1 ||
-    (value as Record<string, unknown>).analysisId !== analysisId ||
-    typeof (value as Record<string, unknown>).core !== "object" ||
-    typeof (value as Record<string, unknown>).executable !== "object" ||
-    typeof (value as Record<string, unknown>).settings !== "object"
+    !record ||
+    record.schemaVersion !== 1 ||
+    record.analysisId !== analysisId ||
+    !isRecord(record.core) ||
+    !isRecord(record.executable) ||
+    !isRecord(record.settings) ||
+    typeof record.core.path !== "string" ||
+    typeof record.executable.path !== "string" ||
+    typeof record.settings.gdbPath !== "string" ||
+    typeof record.settings.gdbTimeoutMs !== "number"
   ) {
     throw new CliError(
       "ANALYSIS_SESSION_CORRUPTED",
