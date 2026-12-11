@@ -14,6 +14,7 @@ export interface ElfFileMetadata {
   readonly type: string;
   readonly machine: string;
   readonly buildId?: string;
+  readonly embeddedDebugInfo?: boolean;
 }
 
 export interface CoreInputInspection {
@@ -196,9 +197,14 @@ async function inspectElf(
   }
 
   let buildId: string | undefined;
+  let embeddedDebugInfo: boolean | undefined;
   if (label === "Executable") {
-    const notes = await runReadElf(readelf, ["-n", path], timeoutMs, path);
+    const [notes, sections] = await Promise.all([
+      runReadElf(readelf, ["-n", path], timeoutMs, path),
+      runReadElf(readelf, ["-S", path], timeoutMs, path),
+    ]);
     buildId = parseBuildId(notes);
+    embeddedDebugInfo = /\\.(?:zdebug_info|debug_info)(?:\\s|$)/i.test(sections);
   }
 
   return {
@@ -212,6 +218,7 @@ async function inspectElf(
     type,
     machine,
     ...(buildId ? { buildId } : {}),
+    ...(embeddedDebugInfo !== undefined ? { embeddedDebugInfo } : {}),
   };
 }
 
@@ -257,8 +264,12 @@ export async function inspectCoreInputs(
 
   const warnings: string[] = [];
   if (!executable.buildId) {
-    warnings.push("The executable does not expose a GNU Build ID; exact build matching cannot be verified.");
+    warnings.push("The executable does not expose a GNU Build ID; symbol-file identity cannot be checked by Build ID.");
   }
+  if (executable.embeddedDebugInfo === false) {
+    warnings.push("No embedded DWARF .debug_info section was detected; GDB may still find separate debug files through its configured debug-file search paths.");
+  }
+  warnings.push("The executable Build ID does not by itself prove that this executable produced the supplied Core Dump.");
 
   return {
     core,
