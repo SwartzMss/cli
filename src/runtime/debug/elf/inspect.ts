@@ -1,6 +1,6 @@
 import { access, realpath, stat } from "node:fs/promises";
 import { constants } from "node:fs";
-import { runCommand } from "../../../utils/process/run-command.js";
+import { runCommand, type ProcessResult } from "../../../utils/process/run-command.js";
 import { CliError } from "../../../utils/errors.js";
 
 export interface ElfFileMetadata {
@@ -94,7 +94,7 @@ async function runReadElf(
   timeoutMs: number,
   filePath: string,
 ): Promise<string> {
-  let result;
+  let result: ProcessResult;
   try {
     result = await runCommand(readelf, args, {
       timeoutMs,
