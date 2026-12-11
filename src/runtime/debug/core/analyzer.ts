@@ -182,7 +182,7 @@ async function loadCore(
 }
 
 async function withLoadedCore<T>(
-  manifest: AnalysisManifest,
+  manifest: Pick<AnalysisManifest, "core" | "executable" | "settings">,
   operation: (client: GdbMiClient) => Promise<T>,
 ): Promise<T> {
   try {
@@ -228,6 +228,19 @@ function validateFrameLevel(frameLevel: number): number {
   return frameLevel;
 }
 
+function assertLinuxHost(): void {
+  if (process.platform !== "linux") {
+    throw new CliError(
+      "UNSUPPORTED_PLATFORM",
+      "Linux Core Dump analysis is currently supported only on Linux hosts.",
+      {
+        hint: "Run leap-cli debug core commands in the Linux environment that has the target GDB toolchain.",
+        exitCode: 2,
+      },
+    );
+  }
+}
+
 async function normalizeDirectory(
   pathValue: string | undefined,
   label: string,
@@ -237,7 +250,7 @@ async function normalizeDirectory(
     const path = await realpath(pathValue);
     const fileStat = await stat(path);
     if (!fileStat.isDirectory()) throw new Error("Not a directory");
-    await access(path, constants.R_OK);
+    await access(path, constants.R_OK | constants.X_OK);
     return path;
   } catch {
     throw new CliError(
@@ -260,6 +273,7 @@ function normalizeGdbPath(pathValue: string): string {
 }
 
 async function loadSession(analysisId: string): Promise<AnalysisManifest> {
+  assertLinuxHost();
   const manifest = await readAnalysisSession(analysisId);
   await assertAnalysisInputsUnchanged(manifest);
   return manifest;
@@ -269,12 +283,14 @@ export async function inspectCore(
   corePath: string,
   executablePath: string,
 ): Promise<CoreInputInspection> {
+  assertLinuxHost();
   return inspectCoreInputs(corePath, executablePath);
 }
 
 export async function analyzeCore(
   options: CoreAnalysisOptions,
 ) {
+  assertLinuxHost();
   const inspection = await inspectCoreInputs(
     options.corePath,
     options.executablePath,
@@ -289,7 +305,8 @@ export async function analyzeCore(
     ? await Promise.all(
         options.solibSearchPath.map(async (path) => {
           const normalized = await normalizeDirectory(path, "shared-library search");
-          return normalized!;
+          if (!normalized) throw new Error("A shared-library directory is required.");
+          return normalized;
         }),
       )
     : undefined;
@@ -306,7 +323,7 @@ export async function analyzeCore(
     core: inspection.core,
     executable: inspection.executable,
     settings,
-  } as AnalysisManifest;
+  };
 
   const initial = await withLoadedCore(
     temporaryManifest,
