@@ -24,7 +24,7 @@ test("ELF inspector validates Core and executable architecture and reads Build I
     'const isCore = path.includes("core.elf");',
     'const isArm = path.includes("arm");',
     'const machine = isArm ? "AArch64" : "Advanced Micro Devices X86-64";',
-    'process.stdout.write("ELF Header:\\n  Class:                             ELF64\\n  Data:                              2\\'s complement, little endian\\n  Type:                              " + (isCore ? "CORE (Core file)" : "DYN (Position-Independent Executable file)") + "\\n  Machine:                           " + machine + "\\n");',
+    'process.stdout.write("ELF Header:\\n  Class:                             ELF64\\n  Data:                              little endian\\n  Type:                              " + (isCore ? "CORE (Core file)" : "DYN (Position-Independent Executable file)") + "\\n  Machine:                           " + machine + "\\n");',
     "",
   ].join("\n");
 
