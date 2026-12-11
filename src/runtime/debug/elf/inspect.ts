@@ -40,11 +40,11 @@ function parseField(output: string, name: string): string | undefined {
 }
 
 function parseBuildId(output: string): string | undefined {
-  return output.match(/^\\s*Build ID:\\s*([0-9a-f]+)\\s*$/im)?.[1];
+  return output.match(/^\s*Build ID:\s*([0-9a-f]+)\s*$/im)?.[1];
 }
 
 function normalizeMachine(value: string): string {
-  return value.trim().replace(/\\s+/g, " ").toLowerCase();
+  return value.trim().replace(/\s+/g, " ").toLowerCase();
 }
 
 async function resolveRegularFile(pathValue: string, label: string) {
@@ -172,7 +172,7 @@ async function inspectElf(
     );
   }
 
-  if (label === "Core" && !/^CORE\\b/i.test(type)) {
+  if (label === "Core" && !/^CORE\b/i.test(type)) {
     throw new CliError(
       "CORE_INVALID",
       "The supplied file is not an ELF Core Dump.",
@@ -184,7 +184,7 @@ async function inspectElf(
     );
   }
 
-  if (label === "Executable" && !/^(EXEC|DYN)\\b/i.test(type)) {
+  if (label === "Executable" && !/^(EXEC|DYN)\b/i.test(type)) {
     throw new CliError(
       "EXECUTABLE_INVALID",
       "The supplied ELF file is not an executable or position-independent executable.",
@@ -204,7 +204,7 @@ async function inspectElf(
       runReadElf(readelf, ["-S", path], timeoutMs, path),
     ]);
     buildId = parseBuildId(notes);
-    embeddedDebugInfo = /\\.(?:zdebug_info|debug_info)(?:\\s|$)/i.test(sections);
+    embeddedDebugInfo = /\.(?:zdebug_info|debug_info)(?:\s|$)/i.test(sections);
   }
 
   return {
