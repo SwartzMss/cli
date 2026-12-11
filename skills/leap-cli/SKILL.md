@@ -52,7 +52,7 @@ leap-cli <domain> <command> --help
 
 - `system`：本机运行环境与 CLI 状态。
 - `gitlab`：GitLab 平台能力。
-- `jenkins`：Jenkins 平台能力。
+- `jenkins`：Jenkins 平台能力。\n- `debug`：Linux Core Dump 检查与 GDB 证据采集；当前使用 CLI 帮助确认具体命令。
 - `event`：接收和查看本机 Agent 事件；TRAE Notification Hook 接入方式见 [trae-notification-hook.md](references/trae-notification-hook.md)。
 
 以上列表仅用于快速理解；实际支持范围以当前安装版本的 `leap-cli --help` 为准。新增平台域不要求同步新增业务 Skill。
