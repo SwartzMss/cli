@@ -112,6 +112,36 @@ function normalizeLibraries(record: MiRecord): readonly Record<string, unknown>[
   });
 }
 
+async function collectStopInfo(client: GdbMiClient): Promise<Record<string, unknown> | null> {
+  const stop = normalizeStopRecord(client.notifications);
+  if (stop?.signal) return stop;
+
+  // GDB does not consistently attach the original signal to the MI *stopped
+  // record when a Core file is selected. "info program" is a stable fallback.
+  const streamStart = client.streams.length;
+  try {
+    await client.command(`-interpreter-exec console ${quoteMiString("info program")}`);
+  } catch {
+    return stop;
+  }
+
+  const output = client.streams
+    .slice(streamStart)
+    .filter((record) => record.kind === "console")
+    .map((record) => record.stream ?? "")
+    .join("");
+  const signalMatch = output.match(/Program terminated with signal ([A-Z0-9]+)/);
+  if (!signalMatch) return stop;
+
+  const meaningMatch = output.match(/Program terminated with signal [A-Z0-9]+, ([^\\r\\n]+)/);
+  return {
+    ...(stop ?? {}),
+    reason: stop?.reason ?? "signal-received",
+    signal: signalMatch[1],
+    ...(meaningMatch?.[1] ? { signalMeaning: meaningMatch[1].trim() } : {}),
+  };
+}
+
 function normalizeStopRecord(records: readonly MiRecord[]): Record<string, unknown> | null {
   const stopped = [...records].reverse().find(
     (record) => record.kind === "exec" && record.recordClass === "stopped",
@@ -343,7 +373,7 @@ export async function analyzeCore(
 
       const libraryRecord = await client.command("-file-list-shared-libraries");
       return {
-        stop: normalizeStopRecord(client.notifications),
+        stop: await collectStopInfo(client),
         currentThreadId: currentThreadId ?? null,
         threads,
         initialBacktrace,
