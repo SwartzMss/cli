@@ -23,6 +23,7 @@ test("CLI exposes root and selected-domain help plus version", () => {
   assert.match(help.stdout, /gitlab/);
   assert.match(help.stdout, /jenkins/);
   assert.match(help.stdout, /event/);
+  assert.match(help.stdout, /debug/);
   assert.match(help.stdout, /^Usage: leap-cli\b/m);
   assert.doesNotMatch(help.stdout, /--verbose/);
 
@@ -49,6 +50,17 @@ test("CLI exposes root and selected-domain help plus version", () => {
   assert.equal(eventHelp.status, 0);
   assert.match(eventHelp.stdout, /ingest/);
   assert.match(eventHelp.stdout, /list/);
+
+  const debugHelp = runCli(["debug", "--help"]);
+  assert.equal(debugHelp.status, 0);
+  assert.match(debugHelp.stdout, /doctor/);
+  assert.match(debugHelp.stdout, /core/);
+
+  const coreHelp = runCli(["debug", "core", "--help"]);
+  assert.equal(coreHelp.status, 0);
+  for (const command of ["inspect", "analyze", "threads", "backtrace", "frame", "registers", "libraries", "export"]) {
+    assert.match(coreHelp.stdout, new RegExp(command));
+  }
 
   const skillsHelp = runCli(["skills", "--help"]);
   assert.equal(skillsHelp.status, 0);
