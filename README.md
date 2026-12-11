@@ -201,6 +201,56 @@ leap-cli --json jenkins build log "folder/project" 123 200
 
 Job、Build 查询和构建诊断由 `jenkins` Skill 统一路由，具体操作说明按需读取其 `references/`。
 
+
+## Linux Core Dump 分析
+
+第一阶段的 `debug` 域面向 Linux 本机 Core Dump 分析。运行环境需要 Node.js 18.19+、GDB 和 GNU binutils（`readelf`）；不要求启动 Agent、HTTP 服务或后台进程。
+
+先检查本机工具链：
+
+```bash
+leap-cli --json debug doctor
+```
+
+检查 Core 与对应 ELF：
+
+```bash
+leap-cli --json debug core inspect \
+  --core ./core.1234 \
+  --exe ./application
+```
+
+创建本地分析会话：
+
+```bash
+leap-cli --json debug core analyze \
+  --core ./core.1234 \
+  --exe ./application \
+  --gdb /usr/bin/gdb \
+  --gdb-timeout 60000
+```
+
+后续命令通过返回的 Analysis ID 复用会话：
+
+```bash
+leap-cli --json debug core threads --analysis <analysis-id>
+leap-cli --json debug core backtrace --analysis <analysis-id> --all
+leap-cli --json debug core backtrace --analysis <analysis-id> --thread 3
+leap-cli --json debug core frame --analysis <analysis-id> --thread 3 --frame 0 --locals
+leap-cli --json debug core registers --analysis <analysis-id> --thread 3
+leap-cli --json debug core libraries --analysis <analysis-id>
+leap-cli --json debug core export --analysis <analysis-id> --format markdown
+```
+
+说明：
+
+- 第一阶段支持 Linux 本机分析；Windows、QNX 和 Android 暂不在此域的支持范围内。
+- 分析会话默认保存在 `~/.local/state/leap-cli/debug/sessions/`；可通过 `LEAP_CLI_DEBUG_DIR` 指定状态根目录。
+- Core、ELF 和源码不会被复制到会话目录；会话只保存路径、文件元数据和分析证据。
+- `debug core analyze`、会话查询和导出只产生本机副作用，不修改远端平台资源，也不需要 `--yes`。
+- 导出的证据可能包含绝对路径、函数参数和局部变量；分享前请检查敏感信息。
+- CLI 提供调试事实，不自动判断根因；多轮推理和源码调查由外部 Agent / Skill 负责。
+
 ## 架构
 
 ```text
