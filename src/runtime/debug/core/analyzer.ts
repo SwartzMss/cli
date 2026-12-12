@@ -590,10 +590,14 @@ export async function getCoreFrame(
       const localsRecord = await client.command("-stack-list-locals --simple-values");
       locals = getMiArray(localsRecord.results?.locals);
 
-      const argumentsRecord = await client.command("-stack-list-arguments --simple-values 0 0");
+      const argumentsRecord = await client.command(
+        `-stack-list-arguments --simple-values ${selectedFrame} ${selectedFrame}`,
+      );
       const stackArgs = getMiArray(argumentsRecord.results?.["stack-args"]);
-      if (stackArgs.length > 0) {
-        const argsFrame = objectValue(stackArgs[0]);
+      const argsFrame = stackArgs
+        .map((entry) => objectValue(entry))
+        .find((entry) => Number(stringField(entry, "level")) === selectedFrame);
+      if (argsFrame) {
         argumentsList = getMiArray(argsFrame.args);
       }
     }

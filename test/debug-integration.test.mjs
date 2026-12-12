@@ -47,12 +47,12 @@ test("Linux Core workflow runs against a real GDB-generated Core Dump", {
 
   const sourceCode = [
     "#include <signal.h>",
-    "__attribute__((noinline)) static void crash_leaf(int value) {",
+    "__attribute__((noinline)) static void crash_leaf(int leafValue) {",
     "  volatile int *pointer = (volatile int *)0;",
-    "  *pointer = value;",
+    "  *pointer = leafValue;",
     "}",
-    "__attribute__((noinline)) static void crash_middle(int value) {",
-    "  crash_leaf(value);",
+    "__attribute__((noinline)) static void crash_middle(int middleValue) {",
+    "  crash_leaf(middleValue);",
     "}",
     "int main(void) {",
     "  crash_middle(42);",
@@ -162,6 +162,26 @@ test("Linux Core workflow runs against a real GDB-generated Core Dump", {
     ], debugDirectory));
     assert.equal(frame.threadId, threadId);
     assert.ok(frame.frame);
+
+    const callerFrame = jsonResult(runCli([
+      "--json",
+      "debug",
+      "core",
+      "frame",
+      "--analysis",
+      analysis.analysisId,
+      "--thread",
+      threadId,
+      "--frame",
+      "1",
+      "--locals",
+    ], debugDirectory));
+    assert.equal(callerFrame.frameLevel, 1);
+    assert.equal(callerFrame.frame.function, "crash_middle");
+    assert.deepEqual(
+      callerFrame.arguments.map((argument) => argument.name),
+      ["middleValue"],
+    );
 
     const registers = jsonResult(runCli([
       "--json",
