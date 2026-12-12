@@ -38,29 +38,18 @@ npm 包名为 `@swartzmss/engineer-cli`，安装后运行 `engineer-cli`。
 engineer-cli system update                   # 查询并预览
 engineer-cli --yes system update             # 查询并安装新版
 engineer-cli --yes --dry-run system update   # 强制仅预览
-engineer-cli --json system update            # 查询新版和结构化发布说明
+engineer-cli --json system update            # 以 JSON 查看版本和变更记录链接
 ```
 
-有新版且 Registry 提供发布说明时，预览和安装结果会显示目标版本的发布原因和变更条目。脚本和 Agent 可从单行 JSON 的 `data.releaseNotes.reason` 和 `data.releaseNotes.changes` 读取。旧版包缺少发布说明时，仍可正常预览和升级。
+更新结果显示当前版本、npm 上的最新版本和变更记录链接。脚本和 Agent 可读取 JSON 里的 `data.currentVersion`、`data.latestVersion` 和 `data.changelogUrl`。
 
 需要定期自动更新时，可让 cron 或 Windows 任务计划程序执行 `engineer-cli --json --yes system update`。计划任务需使用对应的 Node.js、npm 全局安装路径和 Registry 配置。更新成功后，下一次运行使用新版本。
 
 ### 发布说明
 
-发布新版本时，同步修改 `package.json` 的 `version` 和 `engineerReleaseNotes`。例如，发布 `0.2.0` 时可以填写：
+发布新版本时，更新 `package.json` 的 `version`，并在变更记录顶部添加对应版本的说明。[CHANGELOG.md](CHANGELOG.md)
 
-```json
-{
-  "version": "0.2.0",
-  "engineerReleaseNotes": {
-    "version": "0.2.0",
-    "reason": "让用户在决定是否升级前了解版本变更。",
-    "changes": ["system update 显示新版的发布说明。"]
-  }
-}
-```
-
-从源码目录执行 `npm run check` 和 `npm pack --dry-run`，确认测试通过及打包内容符合预期。使用有 `@swartzmss` 发布权限的 npm 账号登录后，执行 `npm publish --access public --registry https://registry.npmjs.org/`。发布前会检查说明的版本和内容，npm 会随包版本保存这份说明。
+从源码目录执行 `npm run check` 和 `npm pack --dry-run`，确认测试通过及打包内容符合预期。使用有 `@swartzmss` 发布权限的 npm 账号登录后，执行 `npm publish --access public --registry https://registry.npmjs.org/`。
 
 ## 本地开发
 

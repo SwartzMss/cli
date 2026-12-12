@@ -47,15 +47,11 @@ test("system update uses npm's active global installation and resolves the scope
   }
   await cp(join(repo, "package.json"), join(installed, "package.json"));
   const nextVersion = `${Number(currentVersion.split(".")[0]) + 1}.0.0`;
-  const releaseNotes = {
-    reason: "Explain what changed before installation.",
-    changes: ["Show the release reason", "List changes in JSON"],
-  };
+  const changelogUrl = "https://github.com/SwartzMss/engineer-cli/blob/main/CHANGELOG.md";
   const manifest = {
     name: packageName,
     version: nextVersion,
     bin: { "engineer-cli": "bin.js" },
-    engineerReleaseNotes: { version: nextVersion, ...releaseNotes },
   };
   await writeFile(join(fixture, "package.json"), JSON.stringify(manifest));
   await writeFile(join(fixture, "bin.js"), `#!/usr/bin/env node\nconsole.log(${JSON.stringify(nextVersion)});\n`);
@@ -65,7 +61,6 @@ test("system update uses npm's active global installation and resolves the scope
 
   let registry;
   let latest = currentVersion;
-  let publishedNotes;
   let downloads = 0;
   const server = createServer((request, response) => {
     if (decodeURIComponent(request.url) === `/${packageName}`) {
@@ -77,7 +72,6 @@ test("system update uses npm's active global installation and resolves the scope
           [currentVersion]: { name: manifest.name, version: currentVersion },
           [nextVersion]: {
             ...manifest,
-            engineerReleaseNotes: publishedNotes,
             dist: { tarball: `${registry}/release.tgz` },
           },
         },
@@ -112,37 +106,40 @@ test("system update uses npm's active global installation and resolves the scope
   assert.equal(source.error.code, "UPDATE_UNSUPPORTED_INSTALL");
   const current = await update(entry, ["--yes"]);
   assert.equal(current.status, "success", JSON.stringify(current.error));
-  assert.equal(current.data.updated, false);
+  assert.deepEqual(current.data, {
+    currentVersion,
+    latestVersion: currentVersion,
+    changelogUrl,
+    updateAvailable: false,
+    updated: false,
+  });
 
   latest = nextVersion;
   const preview = await update(entry, []);
   assert.equal(preview.status, "preview", JSON.stringify(preview.error));
-  assert.deepEqual(preview.data, { currentVersion, latestVersion: nextVersion, updateAvailable: true });
-
-  publishedNotes = { version: currentVersion, ...releaseNotes };
-  const stale = await update(entry, []);
-  assert.equal(stale.status, "preview");
-  assert.equal(stale.data.releaseNotes, undefined);
-
-  publishedNotes = manifest.engineerReleaseNotes;
-  const withNotes = await update(entry, []);
-  assert.deepEqual(withNotes.data.releaseNotes, releaseNotes);
+  assert.deepEqual(preview.data, {
+    currentVersion,
+    latestVersion: nextVersion,
+    changelogUrl,
+    updateAvailable: true,
+  });
   const { stdout: textPreview } = await exec(process.execPath, [entry, "system", "update"], {
     cwd: dir,
     env,
   });
-  assert.ok(textPreview.includes(releaseNotes.reason));
-  for (const change of releaseNotes.changes) assert.ok(textPreview.includes(change));
+  assert.ok(textPreview.includes(`currentVersion: ${currentVersion}`));
+  assert.ok(textPreview.includes(`latestVersion: ${nextVersion}`));
+  assert.ok(textPreview.includes(`changelogUrl: ${changelogUrl}`));
 
   const dryRun = await update(entry, ["--yes", "--dry-run"]);
   assert.equal(dryRun.status, "preview");
-  assert.deepEqual(dryRun.data.releaseNotes, releaseNotes);
+  assert.deepEqual(dryRun.data, preview.data);
   assert.equal(downloads, 0);
 
   const confirmed = await update(entry, ["--yes"]);
   assert.equal(confirmed.status, "success", JSON.stringify(confirmed.error));
   assert.equal(confirmed.data.updated, true);
-  assert.deepEqual(confirmed.data.releaseNotes, releaseNotes);
+  assert.equal(confirmed.data.changelogUrl, changelogUrl);
   const { stdout: installedOutput } = await exec(process.execPath, [join(installed, "bin.js")]);
   assert.equal(installedOutput.trim(), nextVersion);
   assert.equal(downloads, 1);
