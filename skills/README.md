@@ -76,7 +76,6 @@ npm 安装不会自动修改 TRAE 用户目录。Skill 文件由 CLI 从当前 n
 - 目录：`skills/engineer-cli/`
 - 用途：说明 CLI 定位、命令发现、全局参数、JSON 输出和通用调用边界。
 - 边界：不承载具体平台操作流程；GitLab 和 Jenkins 任务分别交给对应平台 Skill。
-- Reference：`references/trae-notification-hook.md` 说明如何将 TRAE Notification Hook 接入本地 `engineer-cli event ingest`。
 
 ### gitlab
 
