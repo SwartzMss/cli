@@ -53,5 +53,5 @@ jobs:
 
       - name: Verify real Linux Core analysis
         env:
-          LEAP_CLI_RUN_DEBUG_INTEGRATION: "1"
+          ENGINEER_CLI_RUN_DEBUG_INTEGRATION: "1"
         run: node --test test/debug-integration.test.mjs
