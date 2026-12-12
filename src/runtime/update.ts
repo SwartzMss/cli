@@ -2,12 +2,18 @@ import { lstat, open, readFile, realpath, unlink } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { z } from "zod";
 import { CliError } from "../utils/errors.js";
 import { runCommand } from "../utils/process/run-command.js";
 
 const packageName = "leap-cli";
 const packageDir = fileURLToPath(new URL("../..", import.meta.url));
 const stableVersion = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
+const releaseNotesSchema = z.object({
+  version: z.string(),
+  reason: z.string().trim().min(1),
+  changes: z.array(z.string().trim().min(1)).min(1),
+});
 
 function parseVersion(value: unknown): bigint[] {
   const match = typeof value === "string" && stableVersion.exec(value);
@@ -19,7 +25,7 @@ function parseVersion(value: unknown): bigint[] {
   return match.slice(1).map((part) => BigInt(part));
 }
 
-function isNewer(candidate: unknown, installed: unknown): boolean {
+function isNewer(candidate: string, installed: string): boolean {
   const latest = parseVersion(candidate);
   const current = parseVersion(installed);
   const firstDifference = latest.findIndex((part, index) => part !== current[index]);
@@ -82,16 +88,33 @@ export async function prepareUpdate(timeoutMs: number) {
 
   const currentVersion = await installedVersion(target);
   const published = await npm([
-    "view", `${packageName}@latest`, "version", "--json", "--global",
+    "view", `${packageName}@latest`, "version", "leapReleaseNotes", "--json", "--global",
     "--prefer-online", `--registry=${registry}`,
   ], "UPDATE_CHECK_FAILED", registryHint);
-  let latestVersion: string;
+  let metadata: unknown;
   try {
-    latestVersion = JSON.parse(published) as string;
+    metadata = JSON.parse(published);
   } catch {
     throw new CliError("UPDATE_INVALID_VERSION", "npm returned invalid version metadata.", { hint: registryHint });
   }
-  const plan = { currentVersion, latestVersion, updateAvailable: isNewer(latestVersion, currentVersion) };
+  // npm may return the version as a scalar when the optional field is absent.
+  const fields = metadata !== null && typeof metadata === "object" && !Array.isArray(metadata)
+    ? metadata as Record<string, unknown>
+    : { version: metadata, leapReleaseNotes: undefined };
+  const latestVersion = fields.version;
+  if (typeof latestVersion !== "string") {
+    throw new CliError("UPDATE_INVALID_VERSION", "npm returned invalid version metadata.", { hint: registryHint });
+  }
+  const updateAvailable = isNewer(latestVersion, currentVersion);
+  const notes = releaseNotesSchema.safeParse(fields.leapReleaseNotes);
+  const plan = {
+    currentVersion,
+    latestVersion,
+    updateAvailable,
+    ...(updateAvailable && notes.success && notes.data.version === latestVersion
+      ? { releaseNotes: { reason: notes.data.reason, changes: notes.data.changes } }
+      : {}),
+  };
 
   return {
     plan,
@@ -111,7 +134,7 @@ export async function prepareUpdate(timeoutMs: number) {
         const installedBeforeUpdate = await installedVersion(target);
         const result = { ...plan, currentVersion: installedBeforeUpdate };
         if (!isNewer(latestVersion, installedBeforeUpdate)) {
-          return { ...result, updateAvailable: false, updated: false };
+          return { currentVersion: installedBeforeUpdate, latestVersion, updateAvailable: false, updated: false };
         }
         await npm([
           "install", "--global", `${packageName}@${latestVersion}`, `--registry=${registry}`,

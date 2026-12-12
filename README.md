@@ -37,9 +37,29 @@ npm 包名和安装后的命令名均为 `leap-cli`，实际执行入口为 `dis
 leap-cli system update                   # 查询并预览
 leap-cli --yes system update             # 查询并安装新版
 leap-cli --yes --dry-run system update   # 强制仅预览
+leap-cli --json system update            # 查询新版和结构化发布说明
 ```
 
+有新版且 Registry 提供发布说明时，预览和安装结果会显示目标版本的发布原因和变更条目。脚本和 Agent 可从单行 JSON 的 `data.releaseNotes.reason` 和 `data.releaseNotes.changes` 读取。旧版包缺少发布说明时，仍可正常预览和升级。
+
 需要定期自动更新时，可让 cron 或 Windows 任务计划程序执行 `leap-cli --json --yes system update`。计划任务需使用对应的 Node.js、npm 全局安装路径和内网 Registry 配置。更新成功后，下一次运行使用新版本。
+
+### 发布说明
+
+发布新版本时，同步修改 `package.json` 的 `version` 和 `leapReleaseNotes`。例如，发布 `0.2.0` 时可以填写：
+
+```json
+{
+  "version": "0.2.0",
+  "leapReleaseNotes": {
+    "version": "0.2.0",
+    "reason": "让用户在决定是否升级前了解版本变更。",
+    "changes": ["system update 显示新版的发布说明。"]
+  }
+}
+```
+
+从源码目录执行 `npm publish` 到已配置的内部 Registry。发布前会检查说明的版本是否匹配，以及原因和变更条目是否填写。Registry 会随包版本保存这份说明。
 
 ## 本地开发
 
