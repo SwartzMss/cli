@@ -1,17 +1,28 @@
 {
-  "name": "engineer-cli",
+  "name": "@swartzmss/engineer-cli",
   "version": "0.1.0",
   "engineerReleaseNotes": {
     "version": "0.1.0",
-    "reason": "以 engineer-cli 包名发布 CLI 和配套 Agent Skills。",
+    "reason": "公开发布 engineer-cli，为工程师和 AI Agent 提供访问研发平台和本机工具的统一命令入口。",
     "changes": [
+      "提供 GitLab MR 查询、Jenkins 构建和日志查询，以及 Linux Core Dump 分析。",
+      "随包提供 TRAE Skills，并支持接收和查询本地 TRAE 通知事件。",
       "修复 GDB 12.1 加载 Linux Core Dump 路径时的引号兼容问题。"
     ]
   },
   "description": "A lightweight, agent-friendly developer CLI.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SwartzMss/engineer-cli.git"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
   "type": "module",
   "bin": {
-    "engineer-cli": "./dist/cli.js"
+    "engineer-cli": "dist/cli.js"
   },
   "files": [
     "dist",

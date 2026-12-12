@@ -26,7 +26,7 @@ engineer-cli 是面向开发者和 AI Agent 的统一命令行工具，负责将
 | 测试 | node:test | 单元测试、CLI 集成测试和 HTTP 行为测试 |
 | Skill | Markdown | Agent 的能力说明和任务组合方式 |
 
-Node.js 18.19+ 是当前内网部署的兼容基线。Node.js 18 已结束官方维护，后续应在内网基础环境允许时升级到受支持的 LTS 版本。
+Node.js 18.19+ 是最低兼容版本，建议使用仍受支持的 Node.js LTS 版本。
 
 不为了复刻其他项目而提前引入 node-fetch、undici、代理 Agent、表格和颜色库。当前 Node.js 运行时已提供 fetch；代理适配、复杂表格和其他分发方式在出现真实需求后再评估。
 

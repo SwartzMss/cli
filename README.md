@@ -1,6 +1,6 @@
 # engineer-cli
 
-面向开发者与 AI Agent 的轻量命令行工具。
+面向工程师与 AI Agent 的统一 CLI，用同一套命令约定连接平台、本机工具和事件，并通过 Skill 组合工作流。
 
 项目采用 **TypeScript + Node.js**。CLI 提供确定、可组合的平台访问能力；Skill 负责识别任务场景并组合 CLI 命令。工程师和 Agent 使用同一套命令与输出契约。
 
@@ -9,14 +9,15 @@
 - Node.js 18.19.0 或更高版本
 - npm
 
-Node.js 18 是当前内网部署的兼容基线；由于 Node.js 18 已结束官方维护，后续应在内网基础环境允许时升级到受支持的 LTS 版本。
+建议使用仍受支持的 Node.js LTS 版本。
 
 ## 安装
 
-本项目面向内网使用。发布到内部 npm Registry 后，在已配置内部 Registry 的环境中安装：
+从 npm 安装并检查 CLI 是否可用：
 
 ```bash
-npm install -g engineer-cli
+npm install -g @swartzmss/engineer-cli
+engineer-cli --json system status
 ```
 
 如果需要从源码仓库本地安装：
@@ -27,11 +28,11 @@ npm run build
 npm install -g .
 ```
 
-npm 包名和安装后的命令名均为 `engineer-cli`，实际执行入口为 `dist/cli.js`。
+npm 包名为 `@swartzmss/engineer-cli`，安装后运行 `engineer-cli`。
 
 ### 更新 CLI
 
-对通过 npm 全局安装的 CLI，`system update` 从当前 npm 配置的内部 Registry 查询 `latest`，仅在其发布了更高的稳定版本时升级。
+对通过 npm 全局安装的 CLI，`system update` 按 npm 的 Registry 配置查询 `@swartzmss/engineer-cli` 的 `latest`，仅在其发布了更高的稳定版本时升级。
 
 ```bash
 engineer-cli system update                   # 查询并预览
@@ -42,7 +43,7 @@ engineer-cli --json system update            # 查询新版和结构化发布说
 
 有新版且 Registry 提供发布说明时，预览和安装结果会显示目标版本的发布原因和变更条目。脚本和 Agent 可从单行 JSON 的 `data.releaseNotes.reason` 和 `data.releaseNotes.changes` 读取。旧版包缺少发布说明时，仍可正常预览和升级。
 
-需要定期自动更新时，可让 cron 或 Windows 任务计划程序执行 `engineer-cli --json --yes system update`。计划任务需使用对应的 Node.js、npm 全局安装路径和内网 Registry 配置。更新成功后，下一次运行使用新版本。
+需要定期自动更新时，可让 cron 或 Windows 任务计划程序执行 `engineer-cli --json --yes system update`。计划任务需使用对应的 Node.js、npm 全局安装路径和 Registry 配置。更新成功后，下一次运行使用新版本。
 
 ### 发布说明
 
@@ -59,7 +60,7 @@ engineer-cli --json system update            # 查询新版和结构化发布说
 }
 ```
 
-从源码目录执行 `npm publish` 到已配置的内部 Registry。发布前会检查说明的版本是否匹配，以及原因和变更条目是否填写。Registry 会随包版本保存这份说明。
+从源码目录执行 `npm run check` 和 `npm pack --dry-run`，确认测试通过及打包内容符合预期。使用有 `@swartzmss` 发布权限的 npm 账号登录后，执行 `npm publish --access public --registry https://registry.npmjs.org/`。发布前会检查说明的版本和内容，npm 会随包版本保存这份说明。
 
 ## 本地开发
 
