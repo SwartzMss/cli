@@ -18,6 +18,10 @@ const domains = {
     description: "Capture and inspect local Agent events.",
     load: () => import("./domains/event.js"),
   },
+  debug: {
+    description: "Inspect Linux Core Dumps and collect debugger evidence.",
+    load: () => import("./domains/debug.js"),
+  },
   skills: {
     description: "Manage bundled Agent Skills for TRAE.",
     load: () => import("./domains/skills.js"),
