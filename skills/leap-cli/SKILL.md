@@ -50,7 +50,7 @@ leap-cli <domain> <command> --help
 
 当前已知命令域包括：
 
-- `system`：本机运行环境与 CLI 状态。
+- `system`：本机运行环境与 CLI 状态。用 `leap-cli system update` 预览 npm 全局安装的 CLI 更新，获得授权后用 `leap-cli --yes system update` 安装新版。
 - `gitlab`：GitLab 平台能力。
 - `jenkins`：Jenkins 平台能力。
 - `debug`：Linux Core Dump 检查与 GDB 证据采集；当前使用 CLI 帮助确认具体命令。

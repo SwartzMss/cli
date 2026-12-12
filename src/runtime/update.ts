@@ -1,0 +1,132 @@
+import { lstat, open, readFile, realpath, unlink } from "node:fs/promises";
+import { homedir } from "node:os";
+import { dirname, isAbsolute, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { CliError } from "../utils/errors.js";
+import { runCommand } from "../utils/process/run-command.js";
+
+const packageName = "leap-cli";
+const packageDir = fileURLToPath(new URL("../..", import.meta.url));
+const stableVersion = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
+
+function parseVersion(value: unknown): bigint[] {
+  const match = typeof value === "string" && stableVersion.exec(value);
+  if (!match) {
+    throw new CliError("UPDATE_INVALID_VERSION", "Expected a stable npm version (major.minor.patch).", {
+      hint: "Check the installed version and the registry's latest dist-tag.",
+    });
+  }
+  return match.slice(1).map((part) => BigInt(part));
+}
+
+function isNewer(candidate: unknown, installed: unknown): boolean {
+  const latest = parseVersion(candidate);
+  const current = parseVersion(installed);
+  const firstDifference = latest.findIndex((part, index) => part !== current[index]);
+  return firstDifference >= 0 && latest[firstDifference]! > current[firstDifference]!;
+}
+
+function createNpm(timeoutMs: number) {
+  // The standard Windows npm launcher is a .cmd script. Invoke its JS entry
+  // point with Node directly so neither platform needs a shell.
+  const windows = process.platform === "win32";
+  const executable = windows ? process.execPath : "npm";
+  const entry = windows
+    ? [join(dirname(process.execPath), "node_modules", "npm", "bin", "npm-cli.js")]
+    : [];
+
+  return async (args: string[], code: string, hint: string): Promise<string> => {
+    const writesPackage = args[0] === "install";
+    const result = await runCommand(executable, [...entry, ...args], {
+      cwd: homedir(),
+      // Let npm finish or roll back local changes after a fetch failure.
+      ...(writesPackage ? {} : { timeoutMs }),
+    }).catch(() => undefined);
+    if (result?.exitCode !== 0) {
+      throw new CliError(code, result?.timedOut ? "npm timed out." : `npm ${args[0]} failed.`, { hint });
+    }
+    return result.stdout.trim();
+  };
+}
+
+async function installedVersion(directory: string): Promise<string> {
+  const content = await readFile(join(directory, "package.json"), "utf8");
+  return (JSON.parse(content) as { version: string }).version;
+}
+
+export async function prepareUpdate(timeoutMs: number) {
+  const npm = createNpm(timeoutMs);
+  const installHint = "Check npm, the active global prefix, and permissions, then retry or reinstall with npm.";
+  const registryHint = "Configure the internal npm registry and verify connectivity and authentication.";
+  const root = await npm(["root", "--global"], "UPDATE_NPM_UNAVAILABLE", installHint);
+  const target = join(root, packageName);
+
+  const entry = isAbsolute(root) ? await lstat(target).catch(() => undefined) : undefined;
+  const matchesInstall = entry?.isDirectory() &&
+    await realpath(target).catch(() => undefined) === await realpath(packageDir);
+  if (!matchesInstall) {
+    throw new CliError("UPDATE_UNSUPPORTED_INSTALL", "This copy of leap-cli is outside npm's active global installation.", {
+      hint: "Run the globally installed leap-cli with the matching Node.js and npm prefix.",
+    });
+  }
+
+  const registry = await npm(["config", "get", "registry", "--global"], "UPDATE_REGISTRY_REQUIRED", registryHint);
+  const registryUrl = URL.canParse(registry) ? new URL(registry) : undefined;
+  if (!registryUrl || !["http:", "https:"].includes(registryUrl.protocol) ||
+      registryUrl.hostname.replace(/\.$/, "") === "registry.npmjs.org" ||
+      registryUrl.username || registryUrl.password) {
+    throw new CliError("UPDATE_REGISTRY_REQUIRED", "A configured internal npm registry is required.", {
+      hint: registryHint,
+    });
+  }
+
+  const currentVersion = await installedVersion(target);
+  const published = await npm([
+    "view", `${packageName}@latest`, "version", "--json", "--global",
+    "--prefer-online", `--registry=${registry}`,
+  ], "UPDATE_CHECK_FAILED", registryHint);
+  let latestVersion: string;
+  try {
+    latestVersion = JSON.parse(published) as string;
+  } catch {
+    throw new CliError("UPDATE_INVALID_VERSION", "npm returned invalid version metadata.", { hint: registryHint });
+  }
+  const plan = { currentVersion, latestVersion, updateAvailable: isNewer(latestVersion, currentVersion) };
+
+  return {
+    plan,
+    async install() {
+      if (!plan.updateAvailable) return { ...plan, updated: false };
+
+      const lockPath = join(root, ".leap-cli-update.lock");
+      const lock = await open(lockPath, "wx").catch((error: NodeJS.ErrnoException) => {
+        if (error.code === "EEXIST") {
+          throw new CliError("UPDATE_IN_PROGRESS", "Another leap-cli update holds the install lock.", {
+            hint: "Retry after the update finishes. If it was interrupted, remove the stale .leap-cli-update.lock file from npm's global node_modules directory.",
+          });
+        }
+        throw new CliError("UPDATE_INSTALL_FAILED", "Could not create the npm update lock.", { hint: installHint });
+      });
+      try {
+        const installedBeforeUpdate = await installedVersion(target);
+        const result = { ...plan, currentVersion: installedBeforeUpdate };
+        if (!isNewer(latestVersion, installedBeforeUpdate)) {
+          return { ...result, updateAvailable: false, updated: false };
+        }
+        await npm([
+          "install", "--global", `${packageName}@${latestVersion}`, `--registry=${registry}`,
+          "--ignore-scripts", "--engine-strict", "--no-audit", "--no-fund",
+          "--fetch-retries=0", `--fetch-timeout=${timeoutMs}`,
+        ], "UPDATE_INSTALL_FAILED", installHint);
+        const installed = await installedVersion(target).catch(() => undefined);
+        if (installed !== latestVersion) {
+          throw new CliError("UPDATE_INSTALL_FAILED", "The installed version could not be verified.", { hint: installHint });
+        }
+        return { ...result, updated: true, installedVersion: installed };
+      } finally {
+        await lock.close();
+        await unlink(lockPath);
+      }
+    },
+  };
+}

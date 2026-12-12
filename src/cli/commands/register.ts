@@ -3,7 +3,7 @@ import { setCommandMetadata } from "./metadata.js";
 
 const domains = {
   system: {
-    description: "Inspect the local CLI runtime.",
+    description: "Inspect or update the local CLI runtime.",
     load: () => import("./domains/system.js"),
   },
   gitlab: {
