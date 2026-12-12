@@ -40,12 +40,23 @@ test("system update uses npm's active global installation and internal registry"
   const installed = join(root.trim(), "leap-cli");
   await mkdir(installed, { recursive: true });
   await cp(join(repo, "dist"), join(installed, "dist"), { recursive: true });
-  // The fixture sits outside the repository so Node must resolve Commander here.
-  await cp(join(repo, "node_modules", "commander"), join(installed, "node_modules", "commander"), { recursive: true });
+  // The fixture sits outside the repository so Node must resolve its dependencies here.
+  for (const name of ["commander", "zod"]) {
+    await cp(join(repo, "node_modules", name), join(installed, "node_modules", name), { recursive: true });
+  }
   await cp(join(repo, "package.json"), join(installed, "package.json"));
   const { version: currentVersion } = JSON.parse(await readFile(join(repo, "package.json"), "utf8"));
   const nextVersion = `${Number(currentVersion.split(".")[0]) + 1}.0.0`;
-  const manifest = { name: "leap-cli", version: nextVersion, bin: { "leap-cli": "bin.js" } };
+  const releaseNotes = {
+    reason: "Explain what changed before installation.",
+    changes: ["Show the release reason", "List changes in JSON"],
+  };
+  const manifest = {
+    name: "leap-cli",
+    version: nextVersion,
+    bin: { "leap-cli": "bin.js" },
+    leapReleaseNotes: { version: nextVersion, ...releaseNotes },
+  };
   await writeFile(join(fixture, "package.json"), JSON.stringify(manifest));
   await writeFile(join(fixture, "bin.js"), `#!/usr/bin/env node\nconsole.log(${JSON.stringify(nextVersion)});\n`);
   await npm(["pack", "--ignore-scripts"], fixture);
@@ -53,6 +64,7 @@ test("system update uses npm's active global installation and internal registry"
 
   let registry;
   let latest = currentVersion;
+  let publishedNotes;
   let downloads = 0;
   const server = createServer((request, response) => {
     if (request.url === "/leap-cli") {
@@ -62,7 +74,11 @@ test("system update uses npm's active global installation and internal registry"
         "dist-tags": { latest },
         versions: {
           [currentVersion]: { name: manifest.name, version: currentVersion },
-          [nextVersion]: { ...manifest, dist: { tarball: `${registry}/release.tgz` } },
+          [nextVersion]: {
+            ...manifest,
+            leapReleaseNotes: publishedNotes,
+            dist: { tarball: `${registry}/release.tgz` },
+          },
         },
       }));
     } else if (request.url === "/release.tgz") {
@@ -101,13 +117,31 @@ test("system update uses npm's active global installation and internal registry"
   const preview = await update(entry, []);
   assert.equal(preview.status, "preview", JSON.stringify(preview.error));
   assert.deepEqual(preview.data, { currentVersion, latestVersion: nextVersion, updateAvailable: true });
+
+  publishedNotes = { version: currentVersion, ...releaseNotes };
+  const stale = await update(entry, []);
+  assert.equal(stale.status, "preview");
+  assert.equal(stale.data.releaseNotes, undefined);
+
+  publishedNotes = manifest.leapReleaseNotes;
+  const withNotes = await update(entry, []);
+  assert.deepEqual(withNotes.data.releaseNotes, releaseNotes);
+  const { stdout: textPreview } = await exec(process.execPath, [entry, "system", "update"], {
+    cwd: dir,
+    env: { ...env, npm_config_registry: registry },
+  });
+  assert.ok(textPreview.includes(releaseNotes.reason));
+  for (const change of releaseNotes.changes) assert.ok(textPreview.includes(change));
+
   const dryRun = await update(entry, ["--yes", "--dry-run"]);
   assert.equal(dryRun.status, "preview");
+  assert.deepEqual(dryRun.data.releaseNotes, releaseNotes);
   assert.equal(downloads, 0);
 
   const confirmed = await update(entry, ["--yes"]);
   assert.equal(confirmed.status, "success", JSON.stringify(confirmed.error));
   assert.equal(confirmed.data.updated, true);
+  assert.deepEqual(confirmed.data.releaseNotes, releaseNotes);
   const { stdout: installedOutput } = await exec(process.execPath, [join(installed, "bin.js")]);
   assert.equal(installedOutput.trim(), nextVersion);
   assert.equal(downloads, 1);
