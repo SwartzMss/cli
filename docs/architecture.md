@@ -379,7 +379,7 @@ npm run check
 
 命令域注册位于 `src/cli/commands/domains/skills.ts`；本地文件复制、管理标记和作用域解析位于 `src/cli/handlers/skills/manager.ts`。管理器只依赖 Node.js 内置文件系统、路径和操作系统模块，不新增运行时依赖。
 
-## 16. 事件驱动能力
+## 17. 事件驱动能力
 
 当前 CLI 以主动请求式平台访问为主，尚未实现 Webhook 入站服务、事件持久化或事件消费能力。
 
