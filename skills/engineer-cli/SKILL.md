@@ -50,7 +50,7 @@ engineer-cli <domain> <command> --help
 
 当前已知命令域包括：
 
-- `system`：本机运行环境与 CLI 状态。用 `engineer-cli --json system update` 预览 npm 全局安装的 CLI 更新，从 `data.currentVersion`、`data.latestVersion` 和 `data.changelogUrl` 读取当前版本、最新版本和变更记录链接。获得授权后用 `engineer-cli --yes system update` 安装新版。
+- `system`：本机运行环境与 CLI 状态。用 `engineer-cli --json system update` 预览 npm 包全局安装的 CLI 更新，从 `data.currentVersion`、`data.latestVersion` 和 `data.changelogUrl` 读取当前版本、最新版本和变更记录链接。获得授权后用 `engineer-cli --yes system update` 安装新版。源码链接安装通过更新源码并重新构建来升级。
 - `gitlab`：GitLab 平台能力。
 - `jenkins`：Jenkins 平台能力。
 - `debug`：Linux Core Dump 检查与 GDB 证据采集；当前使用 CLI 帮助确认具体命令。

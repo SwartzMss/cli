@@ -177,7 +177,7 @@ docs/                           架构与调用链说明
 | `--text` | 人类可读输出，默认模式 |
 | `--yes` | 显式确认写操作 |
 | `--dry-run` | 强制只预览，不提交 |
-| `--timeout <ms>` | HTTP 请求超时 |
+| `--timeout <ms>` | 单次 HTTP 请求的超时，范围为 1 到 2147483647 毫秒 |
 
 全局选项的定义只有一个来源，同时用于 Commander 注册和懒加载前的参数识别，避免两份配置不一致。
 
@@ -189,7 +189,7 @@ docs/                           架构与调用链说明
 - 校验错误应携带字段路径，例如 `items.0.id`，而不是直接透传原始响应。
 - HTTP 默认使用 Node.js 原生 fetch。
 - 请求超时由根钩子统一配置，也允许单次请求覆盖。
-- 自动重试只允许幂等方法；写入类 POST / PATCH / DELETE 不自动重试，避免重复副作用。
+- 幂等请求的重试范围包括连接失败和响应体读取失败。POST / PATCH / DELETE 只执行一次，避免重复副作用。
 - 认证由平台 API 配置或可注入的 AuthProvider 提供，不在 Handler 或 Service 中直接读取 Token。
 - API 层只接收请求所需的参数（例如 `timeoutMs`）和认证 Provider，不导入 `CliContext`，也不依赖 `src/cli`。
 - 代理配置尚未实现；内网环境确认需要代理后，再增加统一代理适配。
@@ -308,7 +308,7 @@ skills/
 
 配置使用 `ENGINEER_CLI_GITLAB_URL` / `ENGINEER_CLI_GITLAB_TOKEN`，同时兼容 `GITLAB_URL` / `GITLAB_TOKEN`。访问令牌只从环境读取，不进入命令参数或 JSON 输出；只读命令建议使用 `read_api` scope。
 
-项目路径作为一个 URL 编码的路径参数传递，因此 `group/subgroup/project` 不会被拆成多个 API 路径段。列表接口按 GitLab 的 `X-Next-Page` 响应头翻页，最多读取 10 页；如果达到上限，会通过 `pagination.truncated` 和 `nextPage` 明确标记不完整。
+项目路径作为一个 URL 编码的路径参数传递。列表接口优先跟随 GitLab 的 `Link` 下一页地址，缺少下一页链接时读取 `X-Next-Page`。分页请求限于配置的 GitLab API，最多读取 10 页。如果分页提前停止且仍有下一页，`pagination.truncated` 为 `true`，可识别的下一页页码通过 `nextPage` 返回。
 
 GitLab Community Edition 可能不返回 `approvalsRequired` 和 `approvalsLeft`。CLI 通过 `approvalRequirementsAvailable` 明确表达是否获得这些字段，不推断缺失的审批要求。
 

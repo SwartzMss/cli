@@ -101,7 +101,7 @@ test("GitLab MR get encodes project paths and uses the configured token", async 
   assert.equal(requests[0].authorization, "Bearer test-token");
 });
 
-test("GitLab diff command follows pagination and reports complete results", async () => {
+test("GitLab diff falls back to x-next-page and reports complete results", async () => {
   const requestedPages = [];
   await withServer((request, response) => {
     const url = new URL(request.url, "http://localhost");
@@ -149,6 +149,58 @@ test("GitLab diff command follows pagination and reports complete results", asyn
   assert.deepEqual(requestedPages, ["1", "2"]);
 });
 
+test("GitLab diff follows the next Link and preserves its query parameters", async () => {
+  const requests = [];
+  await withServer((request, response) => {
+    const url = new URL(request.url, "http://localhost");
+    const page = url.searchParams.get("page");
+    requests.push([page, url.searchParams.get("cursor")]);
+    response.setHeader("content-type", "application/json");
+    if (page === "1") {
+      response.setHeader("Link", '<?page=1>; rel="first", <?page=2&cursor=next%2Cpage>; rel="next"');
+      response.setHeader("x-next-page", "4");
+    } else if (page === "2") {
+      response.setHeader("Link", '<?page=3>; rel="next"');
+    }
+    response.end(JSON.stringify([{ new_path: `page-${page}.txt` }]));
+  }, async (baseUrl) => {
+    const result = await runCli(
+      ["--json", "gitlab", "mr", "diff", "42", "7"], gitLabEnv(baseUrl),
+    );
+    assert.equal(result.status, 0, result.stderr);
+    const { data } = JSON.parse(result.stdout);
+    assert.deepEqual(data.files.map((file) => file.newPath), ["page-1.txt", "page-2.txt", "page-3.txt"]);
+    assert.deepEqual(data.pagination, {
+      pagesFetched: 3, perPage: 100, truncated: false, nextPage: null,
+    });
+  });
+  assert.deepEqual(requests, [["1", null], ["2", "next,page"], ["3", null]]);
+});
+
+test("GitLab diff reports incomplete results when the next Link leaves the configured API", async () => {
+  let otherRequests = 0;
+  await withServer((_request, response) => {
+    otherRequests++;
+    response.end("[]");
+  }, async (otherUrl) => {
+    await withServer((_request, response) => {
+      response.setHeader("content-type", "application/json");
+      response.setHeader("Link", `<${otherUrl}/api/v4/projects/42/merge_requests/7/diffs?page=2>; rel="next"`);
+      response.end(JSON.stringify([{ new_path: "first.txt" }]));
+    }, async (baseUrl) => {
+      const result = await runCli(
+        ["--json", "gitlab", "mr", "diff", "42", "7"], gitLabEnv(baseUrl),
+      );
+      assert.equal(result.status, 0, result.stderr);
+      const { data } = JSON.parse(result.stdout);
+      assert.equal(data.files.length, 1);
+      assert.deepEqual(data.pagination, {
+        pagesFetched: 1, perPage: 100, truncated: true, nextPage: null,
+      });
+    });
+  });
+  assert.equal(otherRequests, 0);
+});
 
 test("GitLab MR pipelines return status and URL metadata", async () => {
   await withServer((request, response) => {

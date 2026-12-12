@@ -3,7 +3,10 @@
 ## 未发布
 
 - 更正总入口 Skill 的 JSON 说明，Agent 可以读取写操作的预览结果。
-- GitLab 或 Jenkins 的 JSON 响应体读取超时时，CLI 会报告 HTTP 超时。
+- GitLab MR 的 Diff、Pipeline 和讨论列表支持通过 `Link` 请求下一页。
+- HTTP 读取响应体超时时，幂等请求会自动重试。重试耗尽后会报告 HTTP 超时。
+- `--timeout` 超出取值范围或格式错误时，CLI 会在执行请求前返回参数错误。
+- 从源码链接运行 `system update` 时，CLI 会提示更新并重新构建源码，或改为安装 npm 包。
 - 单个 TRAE Skill 的管理标记为 JSON `null` 时，将该 Skill 标记为冲突，并继续列出其他 Skill。
 
 ## 0.1.0

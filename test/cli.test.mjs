@@ -100,6 +100,18 @@ test("global options are accepted before the first command domain", () => {
   assert.equal(JSON.parse(result.stdout).status, "success");
 });
 
+test("invalid timeout arguments return a structured error before command execution", () => {
+  for (const value of ["abc", "0", "0.5", "2147483648", "4294967296"]) {
+    const result = runCli(["--timeout", value, "--json", "system", "status"]);
+    assert.equal(result.status, 2, result.stderr);
+    const payload = JSON.parse(result.stdout);
+    assert.equal(payload.error.code, "INVALID_ARGUMENTS");
+    assert.match(payload.error.message, /--timeout/);
+    assert.equal(payload.context.command, "system status");
+    assert.equal(result.stderr.trim(), "");
+  }
+});
+
 test("JSON parse errors use the same one-line stdout envelope", () => {
   const result = runCli(["--json", "unknown-domain"]);
   assert.notEqual(result.status, 0);

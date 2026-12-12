@@ -32,7 +32,7 @@ npm 包名为 `@swartzmss/engineer-cli`，安装后运行 `engineer-cli`。
 
 ### 更新 CLI
 
-对通过 npm 全局安装的 CLI，`system update` 按 npm 的 Registry 配置查询 `@swartzmss/engineer-cli` 的 `latest`，仅在其发布了更高的稳定版本时升级。
+对作为 npm 包全局安装的 CLI，`system update` 按 npm 的 Registry 配置查询 `@swartzmss/engineer-cli` 的 `latest`，仅在其发布了更高的稳定版本时升级。使用 `npm install -g .` 建立源码链接时，请更新源码并重新运行 `npm run build`。
 
 ```bash
 engineer-cli system update                   # 查询并预览
@@ -47,7 +47,7 @@ engineer-cli --json system update            # 以 JSON 查看版本和变更记
 
 ### 发布说明
 
-发布新版本时，更新 `package.json` 的 `version`，并在变更记录顶部添加对应版本的说明。[CHANGELOG.md](CHANGELOG.md)
+发布新版本时，更新 `package.json` 的 `version`，并把「未发布」中本次发布的条目归入对应版本的小节。[CHANGELOG.md](CHANGELOG.md)
 
 从源码目录执行 `npm run check` 和 `npm pack --dry-run`，确认测试通过及打包内容符合预期。使用有 `@swartzmss` 发布权限的 npm 账号登录后，执行 `npm publish --access public --registry https://registry.npmjs.org/`。
 
@@ -74,6 +74,8 @@ engineer-cli --help
 ```
 
 JSON 模式下，最终结果写入 stdout 且只占一行；进度事件写入 stderr，不会污染管道中的 JSON。
+
+`--timeout <毫秒>` 设置单次 HTTP 请求的超时，默认 20000，接受 1 到 2147483647 之间的整数。读取响应体时发生的临时网络错误也会按幂等请求的策略重试。
 
 ## Agent Skills
 
@@ -154,6 +156,8 @@ engineer-cli --json gitlab mr discussions "group/project" 123
 ```
 
 项目参数可以使用 GitLab Project ID 或完整路径（包含嵌套 group）。MR IID 是项目内的数字编号，不是全局 MR ID。
+
+Diff、Pipeline 和讨论列表优先使用 GitLab 的 `Link` 分页，也支持 `x-next-page`。当 `data.pagination.truncated` 为 `true` 时，返回的列表只包含已读取的页面。
 
 MR 查询和评审由 `gitlab` Skill 统一路由，具体命令与评审流程按需读取其 `references/`。
 

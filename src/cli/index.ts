@@ -118,7 +118,7 @@ export async function runCli(
   argv: readonly string[] = process.argv.slice(2),
 ): Promise<void> {
   const program = new Command();
-  let activeContext = createCliContext({}, inferCommand(argv));
+  let commandName = inferCommand(argv);
 
   try {
     assertSupportedRuntime();
@@ -139,14 +139,13 @@ export async function runCli(
 
     program.hook("preAction", async (_rootCommand, actionCommand) => {
       const metadata = getCommandMetadata(actionCommand);
-      activeContext = createCliContext(
-        program.opts() as Record<string, unknown>,
-        metadata.name,
-      );
-      setCliContext(actionCommand, activeContext);
-      await runRootHooks(activeContext, metadata, {
-        json: program.opts().json === true,
-        text: program.opts().text === true,
+      const options = program.opts() as Record<string, unknown>;
+      commandName = metadata.name;
+      const context = createCliContext(options, commandName);
+      setCliContext(actionCommand, context);
+      await runRootHooks(context, metadata, {
+        json: options.json === true,
+        text: options.text === true,
       });
     });
 
@@ -155,8 +154,8 @@ export async function runCli(
     if (isHelpOrVersionExit(error)) return;
 
     const errorContext = createCliContext(
-      program.opts() as Record<string, unknown>,
-      activeContext.command,
+      { json: program.opts().json },
+      commandName,
     );
     presentError(error, errorContext);
     process.exitCode = toCliError(error).exitCode;
