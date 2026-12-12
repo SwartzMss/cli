@@ -138,3 +138,21 @@ test("TRAE Skills can be listed, previewed, installed, updated, and safely unins
     await rm(workspace, { recursive: true, force: true });
   }
 });
+
+test("a null Skill marker is reported as a conflict without hiding other Skills", async () => {
+  const workspace = await mkdtemp(join(tmpdir(), "engineer-cli-trae-skills-"));
+  const directory = join(workspace, ".trae", "skills", "gitlab");
+
+  try {
+    await mkdir(directory, { recursive: true });
+    await writeFile(join(directory, ".engineer-cli-managed.json"), "null", "utf8");
+
+    const list = runJson(["skills", "list", "--scope", "project", "--workspace", workspace]);
+    assert.equal(list.exitCode, 0, JSON.stringify(list.payload));
+    assert.equal(list.payload.status, "success");
+    assert.equal(list.payload.data.skills.find((skill) => skill.name === "gitlab").status, "conflict");
+    assert.equal(list.payload.data.skills.find((skill) => skill.name === "jenkins").status, "not-installed");
+  } finally {
+    await rm(workspace, { recursive: true, force: true });
+  }
+});
