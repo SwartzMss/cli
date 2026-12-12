@@ -390,7 +390,6 @@ npm run check
 
 命令域注册位于 `src/cli/commands/domains/skills.ts`；本地文件复制、管理标记和作用域解析位于 `src/cli/handlers/skills/manager.ts`。管理器只依赖 Node.js 内置文件系统、路径和操作系统模块，不新增运行时依赖。
 
-
 ## 16. TRAE Notification Hook 事件接入
 
 TRAE 的 Notification Hook 通过 stdin 向命令传递 JSON。它是异步、非阻断事件，Hook 的 stdout 和退出码不会改变 Agent 主流程。leap-cli 通过 `event ingest --source trae-hook` 接收该输入。
@@ -419,3 +418,16 @@ TRAE 的 Notification Hook 通过 stdin 向命令传递 JSON。它是异步、�
 | `leap-cli event list --limit 20` | 查看最近的本地 Agent 通知事件 |
 
 `event ingest` 的访问类型为 `local`：它会写入本地事件目录，但不产生远端业务变更，因此不要求 `--yes`。输入限制为 64 KiB，解析失败或持久化失败时返回结构化错误；持久化成功后才返回成功结果。
+
+## 17. 事件驱动能力
+
+当前 CLI 以主动请求式平台访问为主，尚未实现 Webhook 入站服务和事件消费能力；TRAE Notification Hook 的本地事件持久化见第 16 节。
+
+事件驱动能力的架构评估、端口模型、模块边界、可靠性要求和分阶段实施计划见 [事件驱动架构评估](./event-architecture.md)。该文档是待实施的架构提案，不代表当前命令已经可用。
+
+基本边界：
+
+- 出站平台 API 继续使用 `src/api`；入站 Webhook Server 独立建设。
+- 只有接收 GitLab / Jenkins 等平台的入站 Webhook 才需要监听端口。
+- 第一阶段优先使用一个前台 HTTP Server 承载多个平台路由，不自动启动后台 Daemon。
+- 事件必须先可靠持久化再返回 Webhook 成功响应；Agent 处理与 Webhook 接收解耦。
