@@ -261,12 +261,28 @@ async function loadCore(
   }
 
   await client.command(`-file-exec-and-symbols ${quoteMiString(executablePath)}`);
-  // Older GDB versions pass MI target-select arguments through with their quotes.
-  // The console command consumes the full filename, including spaces.
   if (/[\r\n]/.test(corePath)) {
     throw new CliError("INVALID_ARGUMENTS", "The Core path must not contain a line break.");
   }
-  await client.command(`-interpreter-exec console ${quoteMiString("core-file " + corePath)}`);
+  const openCore = (filename: string) =>
+    client.command(`-interpreter-exec console ${quoteMiString("core-file " + filename)}`);
+  if (!/[\s"'\\]/.test(corePath)) {
+    await openCore(corePath);
+    return;
+  }
+
+  const quotedPath = `"${corePath.replace(/["\\]/g, "\\$&")}"`;
+  try {
+    await openCore(quotedPath);
+  } catch (error) {
+    // Older GDB treats the outer quotes as filename characters. Only retry
+    // when its diagnostic confirms it tried to open that literal filename.
+    if (!(error instanceof GdbMiCommandError) ||
+        !error.gdbMessage.endsWith(`${quotedPath}: No such file or directory.`)) {
+      throw error;
+    }
+    await openCore(corePath);
+  }
 }
 
 async function withLoadedCore<T>(

@@ -1,6 +1,6 @@
 # engineer-cli
 
-面向开发者与 AI Agent 的轻量命令行工具。
+面向工程师与 AI Agent 的统一 CLI，用同一套命令约定连接平台、本机工具和事件，并通过 Skill 组合工作流。
 
 项目采用 **TypeScript + Node.js**。CLI 提供确定、可组合的平台访问能力；Skill 负责识别任务场景并组合 CLI 命令。工程师和 Agent 使用同一套命令与输出契约。
 
@@ -9,14 +9,15 @@
 - Node.js 18.19.0 或更高版本
 - npm
 
-Node.js 18 是当前内网部署的兼容基线；由于 Node.js 18 已结束官方维护，后续应在内网基础环境允许时升级到受支持的 LTS 版本。
+建议使用仍受支持的 Node.js LTS 版本。
 
 ## 安装
 
-本项目面向内网使用。发布到内部 npm Registry 后，在已配置内部 Registry 的环境中安装：
+从 npm 安装并检查 CLI 是否可用：
 
 ```bash
-npm install -g engineer-cli
+npm install -g @swartzmss/engineer-cli
+engineer-cli --json system status
 ```
 
 如果需要从源码仓库本地安装：
@@ -27,11 +28,11 @@ npm run build
 npm install -g .
 ```
 
-npm 包名和安装后的命令名均为 `engineer-cli`，实际执行入口为 `dist/cli.js`。
+npm 包名为 `@swartzmss/engineer-cli`，安装后运行 `engineer-cli`。
 
 ### 更新 CLI
 
-对通过 npm 全局安装的 CLI，`system update` 从当前 npm 配置的内部 Registry 查询 `latest`，仅在其发布了更高的稳定版本时升级。
+对通过 npm 全局安装的 CLI，`system update` 按 npm 的 Registry 配置查询 `@swartzmss/engineer-cli` 的 `latest`，仅在其发布了更高的稳定版本时升级。
 
 ```bash
 engineer-cli system update                   # 查询并预览
@@ -42,7 +43,7 @@ engineer-cli --json system update            # 查询新版和结构化发布说
 
 有新版且 Registry 提供发布说明时，预览和安装结果会显示目标版本的发布原因和变更条目。脚本和 Agent 可从单行 JSON 的 `data.releaseNotes.reason` 和 `data.releaseNotes.changes` 读取。旧版包缺少发布说明时，仍可正常预览和升级。
 
-需要定期自动更新时，可让 cron 或 Windows 任务计划程序执行 `engineer-cli --json --yes system update`。计划任务需使用对应的 Node.js、npm 全局安装路径和内网 Registry 配置。更新成功后，下一次运行使用新版本。
+需要定期自动更新时，可让 cron 或 Windows 任务计划程序执行 `engineer-cli --json --yes system update`。计划任务需使用对应的 Node.js、npm 全局安装路径和 Registry 配置。更新成功后，下一次运行使用新版本。
 
 ### 发布说明
 
@@ -59,7 +60,7 @@ engineer-cli --json system update            # 查询新版和结构化发布说
 }
 ```
 
-从源码目录执行 `npm publish` 到已配置的内部 Registry。发布前会检查说明的版本是否匹配，以及原因和变更条目是否填写。Registry 会随包版本保存这份说明。
+从源码目录执行 `npm run check` 和 `npm pack --dry-run`，确认测试通过及打包内容符合预期。使用有 `@swartzmss` 发布权限的 npm 账号登录后，执行 `npm publish --access public --registry https://registry.npmjs.org/`。发布前会检查说明的版本和内容，npm 会随包版本保存这份说明。
 
 ## 本地开发
 
@@ -97,7 +98,7 @@ CLI 与 Skill 分工明确：CLI 提供确定的命令能力，Skill 指导 Agen
 
 三个 Skill 是独立的同级入口，不是 CLI 的子命令，也不是互相嵌套的 Skill。`gitlab` 和 `jenkins` 分别代表平台能力；具体子命令和跨命令工作流放在各自的 `references/` 中，由平台 Skill 按任务渐进加载。基础 `engineer-cli` Skill 只负责工具通用使用方式。
 
-Skill 文件随 npm 包中的 `skills/` 目录分发。当前第一阶段适配 TRAE，安装 CLI 后通过 `engineer-cli skills install` 将 Skill 部署到 TRAE 的技能目录。
+`engineer-cli`、`gitlab` 和 `jenkins` 三个 Skill 随 npm 包分发。安装 CLI 后，可用 `engineer-cli skills install <名称>` 将其中一个部署到 TRAE。
 
 ### TRAE Skill 安装与管理
 
@@ -134,7 +135,7 @@ engineer-cli --yes skills uninstall --all
 说明：
 
 - `skills install`、`skills update` 和 `skills uninstall` 默认只预览；必须在命令域前添加全局参数 `--yes` 才会执行文件变更，`--dry-run` 始终优先。
-- 默认作用域为 `global`；`--scope project` 使用指定的 `--workspace`，未指定时使用当前工作目录。
+- 默认作用域为 `global`。`--scope project` 用 `--workspace` 指定安装目标所在的项目，未指定时使用当前工作目录。Skill 来源固定为当前 npm 包。
 - 安装时不会覆盖已有的同名目录。只有包含 engineer-cli 管理标记的 Skill 才能由 `update` 或 `uninstall` 修改或删除。
 - `update` 会替换对应的 engineer-cli 管理目录内容；请勿在已安装目录内维护需要保留的本地修改。
 - npm 安装不会自动修改 TRAE 配置目录，Skill 部署由用户显式执行上述命令。
@@ -311,7 +312,7 @@ test/                           自动化测试
 docs/                           架构与调用链说明
 ```
 
-详细分层、懒加载边界、输出契约和写操作安全策略见 [架构说明](docs/architecture.md)。
+详细分层、懒加载边界、输出契约和写操作安全策略见 [架构说明](https://github.com/SwartzMss/engineer-cli/blob/main/docs/architecture.md)。
 
 ## 当前实现边界
 

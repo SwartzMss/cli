@@ -1,4 +1,5 @@
 import { lstat, open, readFile, realpath, unlink } from "node:fs/promises";
+import { createRequire } from "node:module";
 import { homedir } from "node:os";
 import { dirname, isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -6,7 +7,8 @@ import { z } from "zod";
 import { CliError } from "../utils/errors.js";
 import { runCommand } from "../utils/process/run-command.js";
 
-const packageName = "engineer-cli";
+const require = createRequire(import.meta.url);
+const { name: packageName } = require("../../package.json") as { name: string };
 const packageDir = fileURLToPath(new URL("../..", import.meta.url));
 const stableVersion = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 const releaseNotesSchema = z.object({
@@ -63,7 +65,7 @@ async function installedVersion(directory: string): Promise<string> {
 export async function prepareUpdate(timeoutMs: number) {
   const npm = createNpm(timeoutMs);
   const installHint = "Check npm, the active global prefix, and permissions, then retry or reinstall with npm.";
-  const registryHint = "Configure the internal npm registry and verify connectivity and authentication.";
+  const registryHint = "Check npm's registry settings for this package and verify connectivity and authentication.";
   const root = await npm(["root", "--global"], "UPDATE_NPM_UNAVAILABLE", installHint);
   const target = join(root, packageName);
 
@@ -76,20 +78,10 @@ export async function prepareUpdate(timeoutMs: number) {
     });
   }
 
-  const registry = await npm(["config", "get", "registry", "--global"], "UPDATE_REGISTRY_REQUIRED", registryHint);
-  const registryUrl = URL.canParse(registry) ? new URL(registry) : undefined;
-  if (!registryUrl || !["http:", "https:"].includes(registryUrl.protocol) ||
-      registryUrl.hostname.replace(/\.$/, "") === "registry.npmjs.org" ||
-      registryUrl.username || registryUrl.password) {
-    throw new CliError("UPDATE_REGISTRY_REQUIRED", "A configured internal npm registry is required.", {
-      hint: registryHint,
-    });
-  }
-
   const currentVersion = await installedVersion(target);
   const published = await npm([
     "view", `${packageName}@latest`, "version", "engineerReleaseNotes", "--json", "--global",
-    "--prefer-online", `--registry=${registry}`,
+    "--prefer-online",
   ], "UPDATE_CHECK_FAILED", registryHint);
   let metadata: unknown;
   try {
@@ -137,7 +129,7 @@ export async function prepareUpdate(timeoutMs: number) {
           return { currentVersion: installedBeforeUpdate, latestVersion, updateAvailable: false, updated: false };
         }
         await npm([
-          "install", "--global", `${packageName}@${latestVersion}`, `--registry=${registry}`,
+          "install", "--global", `${packageName}@${latestVersion}`,
           "--ignore-scripts", "--engine-strict", "--no-audit", "--no-fund",
           "--fetch-retries=0", `--fetch-timeout=${timeoutMs}`,
         ], "UPDATE_INSTALL_FAILED", installHint);

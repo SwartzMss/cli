@@ -11,7 +11,7 @@ import { promisify } from "node:util";
 const exec = promisify(execFile);
 const repo = fileURLToPath(new URL("../", import.meta.url));
 
-test("system update uses npm's active global installation and internal registry", async (t) => {
+test("system update uses npm's active global installation and resolves the scoped registry", async (t) => {
   const dir = await mkdtemp(join(tmpdir(), "engineer-update-"));
   const prefix = join(dir, "global");
   const fixture = join(dir, "fixture");
@@ -37,7 +37,8 @@ test("system update uses npm's active global installation and internal registry"
     ? exec(process.execPath, [npmEntry, ...args], { cwd, env })
     : exec("npm", args, { cwd, env });
   const { stdout: root } = await npm(["root", "--global"], dir);
-  const installed = join(root.trim(), "engineer-cli");
+  const { name: packageName, version: currentVersion } = JSON.parse(await readFile(join(repo, "package.json"), "utf8"));
+  const installed = join(root.trim(), packageName);
   await mkdir(installed, { recursive: true });
   await cp(join(repo, "dist"), join(installed, "dist"), { recursive: true });
   // The fixture sits outside the repository so Node must resolve its dependencies here.
@@ -45,29 +46,29 @@ test("system update uses npm's active global installation and internal registry"
     await cp(join(repo, "node_modules", name), join(installed, "node_modules", name), { recursive: true });
   }
   await cp(join(repo, "package.json"), join(installed, "package.json"));
-  const { version: currentVersion } = JSON.parse(await readFile(join(repo, "package.json"), "utf8"));
   const nextVersion = `${Number(currentVersion.split(".")[0]) + 1}.0.0`;
   const releaseNotes = {
     reason: "Explain what changed before installation.",
     changes: ["Show the release reason", "List changes in JSON"],
   };
   const manifest = {
-    name: "engineer-cli",
+    name: packageName,
     version: nextVersion,
     bin: { "engineer-cli": "bin.js" },
     engineerReleaseNotes: { version: nextVersion, ...releaseNotes },
   };
   await writeFile(join(fixture, "package.json"), JSON.stringify(manifest));
   await writeFile(join(fixture, "bin.js"), `#!/usr/bin/env node\nconsole.log(${JSON.stringify(nextVersion)});\n`);
-  await npm(["pack", "--ignore-scripts"], fixture);
-  const tarball = await readFile(join(fixture, `engineer-cli-${nextVersion}.tgz`));
+  const packed = await npm(["pack", "--ignore-scripts", "--json"], fixture);
+  const [{ filename }] = JSON.parse(packed.stdout);
+  const tarball = await readFile(join(fixture, filename));
 
   let registry;
   let latest = currentVersion;
   let publishedNotes;
   let downloads = 0;
   const server = createServer((request, response) => {
-    if (request.url === "/engineer-cli") {
+    if (decodeURIComponent(request.url) === `/${packageName}`) {
       response.setHeader("Content-Type", "application/json");
       response.end(JSON.stringify({
         name: manifest.name,
@@ -94,12 +95,14 @@ test("system update uses npm's active global installation and internal registry"
     server.listen(0, "127.0.0.1", resolve);
   });
   registry = `http://127.0.0.1:${server.address().port}`;
+  await writeFile(npmrc, `${packageName.split("/")[0]}:registry=${registry}\n`);
+  env.npm_config_registry = "https://registry.npmjs.org/";
 
   const entry = join(installed, "dist", "cli.js");
-  const update = async (filename, flags, configuredRegistry = registry) => {
+  const update = async (filename, flags) => {
     const result = await exec(process.execPath, [filename, "--json", ...flags, "system", "update"], {
       cwd: dir,
-      env: { ...env, npm_config_registry: configuredRegistry },
+      env,
     }).catch((error) => error);
     assert.equal(result.stdout.trim().split("\n").length, 1, result.stderr);
     return JSON.parse(result.stdout);
@@ -107,8 +110,6 @@ test("system update uses npm's active global installation and internal registry"
 
   const source = await update(join(repo, "dist", "cli.js"), ["--yes"]);
   assert.equal(source.error.code, "UPDATE_UNSUPPORTED_INSTALL");
-  const publicRegistry = await update(entry, ["--yes"], "https://registry.npmjs.org/");
-  assert.equal(publicRegistry.error.code, "UPDATE_REGISTRY_REQUIRED");
   const current = await update(entry, ["--yes"]);
   assert.equal(current.status, "success", JSON.stringify(current.error));
   assert.equal(current.data.updated, false);
@@ -128,7 +129,7 @@ test("system update uses npm's active global installation and internal registry"
   assert.deepEqual(withNotes.data.releaseNotes, releaseNotes);
   const { stdout: textPreview } = await exec(process.execPath, [entry, "system", "update"], {
     cwd: dir,
-    env: { ...env, npm_config_registry: registry },
+    env,
   });
   assert.ok(textPreview.includes(releaseNotes.reason));
   for (const change of releaseNotes.changes) assert.ok(textPreview.includes(change));
