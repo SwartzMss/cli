@@ -32,14 +32,14 @@ test("commands return their explicitly declared access metadata", () => {
 });
 
 test("local commands can perform local side effects without the remote write confirmation flow", () => {
-  const command = new Command("ingest");
+  const command = new Command("analyze");
   setCommandMetadata(command, {
-    name: "event ingest",
+    name: "debug core analyze",
     access: "local",
   });
 
   assert.deepEqual(getCommandMetadata(command), {
-    name: "event ingest",
+    name: "debug core analyze",
     access: "local",
   });
 });

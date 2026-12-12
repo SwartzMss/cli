@@ -47,8 +47,8 @@ src/
 │   │       ├── system.ts
 │   │       ├── gitlab.ts
 │   │       ├── jenkins.ts
-│   │       ├── skills.ts
-│   │       └── event.ts
+│   │       ├── debug.ts
+│   │       └── skills.ts
 │   ├── handlers/
 │   │   ├── system/
 │   │   │   └── status.ts
@@ -57,11 +57,11 @@ src/
 │   │   ├── jenkins/
 │   │   │   ├── jobs.ts
 │   │   │   └── builds.ts
-│   │   ├── skills/
-│   │   │   └── manager.ts
-│   │   └── event/
-│   │       ├── ingest.ts
-│   │       └── list.ts
+│   │   ├── debug/
+│   │   │   ├── core.ts
+│   │   │   └── doctor.ts
+│   │   └── skills/
+│   │       └── manager.ts
 │   └── hooks/
 │       └── root.ts
 ├── runtime/
@@ -84,11 +84,6 @@ src/
 ├── services/                  可选：跨 API 的可复用领域编排
 ├── auth/
 │   └── index.ts
-├── events/
-│   ├── trae-notification.ts
-│   ├── stdin.ts
-│   └── store/
-│       └── file-event-store.ts
 ├── presenters/
 │   ├── index.ts
 │   ├── json.ts
@@ -167,7 +162,7 @@ docs/                           架构与调用链说明
 每个叶子命令必须显式声明访问类型：
 
 - `read`：只读查询。
-- `local`：仅产生本机副作用，例如把 Agent Hook 事件写入本地事件目录；不修改远端平台状态，不走 `--yes` 确认流程。
+- `local`：仅产生本机副作用，例如保存本地 Core Dump 分析会话或导出证据，不走 `--yes` 确认流程。
 - `write`：会产生外部业务变更，必须经过统一写操作执行器。
 
 没有声明访问类型的命令应在注册动作时失败，不能默认按只读命令放行。
@@ -341,7 +336,6 @@ Jenkins 在认证失败时可能返回 HTTP 403，因此 CLI 将 403 规范化�
 ## 14. 测试要求
 
 - CLI 集成测试：帮助、版本、全局参数、单行 JSON、文本输出和退出码。
-- Event 测试：TRAE Notification Hook stdin 解析、Payload 校验、隐私字段白名单、本地原子持久化和事件列表。
 - 命令元数据测试：未声明访问类型的命令必须拒绝注册。
 - Presenter 测试：成功、预览、错误 Envelope；stdout / stderr 分流。
 - HTTP 测试：Zod 校验、超时、幂等重试、非幂等请求不重试、认证缺失。
@@ -389,45 +383,3 @@ npm run check
 - npm 包的 `files` 已包含根目录 `skills/`，管理器从当前安装包本地读取 Skill，不访问 GitHub 或其他远程服务。
 
 命令域注册位于 `src/cli/commands/domains/skills.ts`；本地文件复制、管理标记和作用域解析位于 `src/cli/handlers/skills/manager.ts`。管理器只依赖 Node.js 内置文件系统、路径和操作系统模块，不新增运行时依赖。
-
-## 16. TRAE Notification Hook 事件接入
-
-TRAE 的 Notification Hook 通过 stdin 向命令传递 JSON。它是异步、非阻断事件，Hook 的 stdout 和退出码不会改变 Agent 主流程。engineer-cli 通过 `event ingest --source trae-hook` 接收该输入。
-
-### 职责边界
-
-- TRAE 继续负责 Agent 生命周期和原生桌面通知。
-- `event ingest` 只负责读取、校验、规范化和本地持久化，不负责向 TRAE 反向推送通知。
-- 本机 Hook 调用不需要 HTTP Server、监听端口、后台 Daemon 或 IPC。
-- GitLab / Jenkins Webhook 属于后续独立的入站事件能力，不包含在本次 Hook 接入中。
-
-### 事件模型与存储
-
-- 只接受 `hook_event_name = Notification`，以及 TRAE 当前定义的五种 `notification_type`。
-- 统一事件类型为 `agent.notification`，保留会话 ID、通知类型、消息、工作目录、工作区根目录、工具调用 ID 和接收时间。
-- 不持久化 Payload 中未显式允许的字段，避免意外保存成员邮箱、模型标识、仓库地址或分支信息。
-- 默认写入用户目录下的 `.engineer-cli/events`；可通过 `ENGINEER_CLI_EVENT_DIR` 指定目录。
-- 每个事件单独写入 JSON 文件，先写临时文件再原子重命名。POSIX 文件权限使用目录 `0700`、文件 `0600`。
-- 当前版本不自动清理事件记录；用户可按需删除本地事件目录。
-
-### 命令
-
-| 命令 | 职责 |
-| --- | --- |
-| `engineer-cli event ingest --source trae-hook` | 从 stdin 接收 TRAE Notification Hook JSON 并持久化 |
-| `engineer-cli event list --limit 20` | 查看最近的本地 Agent 通知事件 |
-
-`event ingest` 的访问类型为 `local`：它会写入本地事件目录，但不产生远端业务变更，因此不要求 `--yes`。输入限制为 64 KiB，解析失败或持久化失败时返回结构化错误；持久化成功后才返回成功结果。
-
-## 17. 事件驱动能力
-
-当前 CLI 以主动请求式平台访问为主，尚未实现 Webhook 入站服务和事件消费能力；TRAE Notification Hook 的本地事件持久化见第 16 节。
-
-事件驱动能力的架构评估、端口模型、模块边界、可靠性要求和分阶段实施计划见 [事件驱动架构评估](./event-architecture.md)。该文档是待实施的架构提案，不代表当前命令已经可用。
-
-基本边界：
-
-- 出站平台 API 继续使用 `src/api`；入站 Webhook Server 独立建设。
-- 只有接收 GitLab / Jenkins 等平台的入站 Webhook 才需要监听端口。
-- 第一阶段优先使用一个前台 HTTP Server 承载多个平台路由，不自动启动后台 Daemon。
-- 事件必须先可靠持久化再返回 Webhook 成功响应；Agent 处理与 Webhook 接收解耦。
