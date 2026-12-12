@@ -1,6 +1,6 @@
 # engineer-cli 事件驱动架构评估
 
-> 状态：Proposal（架构提案，尚未实现）
+> 状态：架构提案。TRAE Notification Hook 的本地接收（`event ingest`）和查询（`event list`）已实现。入站 Webhook 服务、事件订阅和后台消费仍在提案阶段。
 >
 > 本文基于当前 `main` 分支评估。目标是在不破坏现有 CLI / Handler / API / Skill 分层的前提下，为 GitLab、Jenkins 等研发平台增加事件接入和 Agent 消费能力。
 

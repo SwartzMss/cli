@@ -138,3 +138,32 @@ test("TRAE Skills can be listed, previewed, installed, updated, and safely unins
     await rm(workspace, { recursive: true, force: true });
   }
 });
+
+test("skills update migrates a legacy managed GitLab Skill", async () => {
+  const workspace = await mkdtemp(join(tmpdir(), "engineer-cli-legacy-skills-"));
+  const directory = join(workspace, ".trae", "skills", "gitlab");
+  const legacyMarker = join(directory, ".leap-cli-managed.json");
+  const scope = ["--scope", "project", "--workspace", workspace];
+
+  try {
+    await mkdir(directory, { recursive: true });
+    await writeFile(legacyMarker, JSON.stringify({
+      managedBy: "leap-cli",
+      skillName: "gitlab",
+      packageVersion: "0.1.0",
+    }));
+
+    const preview = runJson(["skills", "update", "gitlab", ...scope]);
+    assert.equal(preview.payload.status, "preview");
+    assert.equal(await isMissing(legacyMarker), false);
+
+    const update = runJson(["--yes", "skills", "update", "gitlab", ...scope]);
+    assert.equal(update.exitCode, 0, JSON.stringify(update.payload));
+    assert.deepEqual(update.payload.data.updated, ["gitlab"]);
+    const marker = JSON.parse(await readFile(join(directory, ".engineer-cli-managed.json"), "utf8"));
+    assert.equal(marker.managedBy, "engineer-cli");
+    assert.equal(await isMissing(legacyMarker), true);
+  } finally {
+    await rm(workspace, { recursive: true, force: true });
+  }
+});

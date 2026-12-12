@@ -29,6 +29,14 @@ npm install -g .
 
 npm 包名和安装后的命令名均为 `engineer-cli`，实际执行入口为 `dist/cli.js`。
 
+### 从 leap-cli 迁移
+
+在配置了内网 Registry 的环境中安装 `engineer-cli`，并把脚本、计划任务和 TRAE Hook 中的 `leap-cli` 命令改成 `engineer-cli`。两个 npm 包名各自独立，旧版的 `system update` 仍查询 `leap-cli`。
+
+`ENGINEER_CLI_*` 优先于对应的旧版 `LEAP_CLI_*` 配置。若旧版使用默认状态目录，可用 `ENGINEER_CLI_EVENT_DIR` 指向 `~/.leap-cli/events/`，用 `ENGINEER_CLI_DEBUG_DIR` 指向 `~/.local/state/leap-cli/debug/`，继续读取既有数据。
+
+使用 `engineer-cli --yes skills update --all` 更新已安装并由旧版管理的 GitLab 和 Jenkins Skill，再用 `engineer-cli --yes skills install engineer-cli` 安装新名称的通用 Skill。确认新 Skill 可用后，可从同一作用域移除旧的 `leap-cli` Skill。项目级安装在命令末尾加 `--scope project --workspace <项目目录>`。
+
 ### 更新 CLI
 
 对通过 npm 全局安装的 CLI，`system update` 从当前 npm 配置的内部 Registry 查询 `latest`，仅在其发布了更高的稳定版本时升级。

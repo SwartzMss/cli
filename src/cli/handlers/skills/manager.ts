@@ -10,6 +10,7 @@ import type { WriteOperation } from "../../../utils/safety/write.js";
 const SOURCE_DIR = fileURLToPath(new URL("../../../../skills/", import.meta.url));
 const PACKAGE_URL = new URL("../../../../package.json", import.meta.url);
 const MARKER = ".engineer-cli-managed.json";
+const LEGACY_MARKER = ".leap-cli-managed.json";
 
 type Scope = "global" | "project";
 type Status = "installed" | "not-installed" | "conflict";
@@ -142,11 +143,17 @@ async function state(root: string, name: string): Promise<State> {
   if (!info.isDirectory() || info.isSymbolicLink()) return { status: "conflict" };
 
   try {
-    const marker = join(directory, MARKER);
-    const markerInfo = await lstat(marker);
+    let marker = join(directory, MARKER);
+    let owner = "engineer-cli";
+    const markerInfo = await lstat(marker).catch((cause: unknown) => {
+      if (!isMissing(cause)) throw cause;
+      marker = join(directory, LEGACY_MARKER);
+      owner = "leap-cli";
+      return lstat(marker);
+    });
     if (!markerInfo.isFile() || markerInfo.isSymbolicLink()) return { status: "conflict" };
     const record = JSON.parse(await readFile(marker, "utf8")) as Partial<RecordFile>;
-    if (record.managedBy !== "engineer-cli" || record.skillName !== name ||
+    if (record?.managedBy !== owner || record.skillName !== name ||
         typeof record.packageVersion !== "string") {
       return { status: "conflict" };
     }

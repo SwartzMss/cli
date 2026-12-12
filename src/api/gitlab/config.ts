@@ -14,10 +14,12 @@ function firstConfigured(...values: (string | undefined)[]): string | undefined 
 export function getGitLabConfig(timeoutMs: number): GitLabConfig {
   const configuredUrl = firstConfigured(
     process.env.ENGINEER_CLI_GITLAB_URL,
+    process.env.LEAP_CLI_GITLAB_URL,
     process.env.GITLAB_URL,
   );
   const token = firstConfigured(
     process.env.ENGINEER_CLI_GITLAB_TOKEN,
+    process.env.LEAP_CLI_GITLAB_TOKEN,
     process.env.GITLAB_TOKEN,
   );
 

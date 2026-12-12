@@ -261,7 +261,12 @@ async function loadCore(
   }
 
   await client.command(`-file-exec-and-symbols ${quoteMiString(executablePath)}`);
-  await client.command(`-target-select core ${quoteMiString(corePath)}`);
+  // Older GDB versions pass MI target-select arguments through with their quotes.
+  // The console command consumes the full filename, including spaces.
+  if (/[\r\n]/.test(corePath)) {
+    throw new CliError("INVALID_ARGUMENTS", "The Core path must not contain a line break.");
+  }
+  await client.command(`-interpreter-exec console ${quoteMiString("core-file " + corePath)}`);
 }
 
 async function withLoadedCore<T>(

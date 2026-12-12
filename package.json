@@ -1,6 +1,14 @@
 {
   "name": "engineer-cli",
   "version": "0.1.0",
+  "engineerReleaseNotes": {
+    "version": "0.1.0",
+    "reason": "以 engineer-cli 包名发布 CLI 和配套 Agent Skills。",
+    "changes": [
+      "沿用旧版平台连接和状态目录的环境变量并兼容旧版 GitLab、Jenkins Skill 安装。",
+      "修复 GDB 12.1 加载 Linux Core Dump 路径时的引号兼容问题。"
+    ]
+  },
   "description": "A lightweight, agent-friendly developer CLI.",
   "type": "module",
   "bin": {
