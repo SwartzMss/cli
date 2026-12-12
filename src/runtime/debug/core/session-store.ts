@@ -38,7 +38,7 @@ const SESSION_ID_PATTERN = /^core-[a-f0-9]{12}$/;
 const EVIDENCE_FILE_PATTERN = /^[a-z0-9][a-z0-9-]{0,80}\.json$/;
 
 export function getAnalysisSessionRoot(): string {
-  const configured = process.env.ENGINEER_CLI_DEBUG_DIR || process.env.LEAP_CLI_DEBUG_DIR;
+  const configured = process.env.ENGINEER_CLI_DEBUG_DIR;
   return configured
     ? resolve(configured, "sessions")
     : join(homedir(), ".local", "state", "engineer-cli", "debug", "sessions");

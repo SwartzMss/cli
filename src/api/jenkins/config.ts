@@ -13,17 +13,14 @@ function firstConfigured(...values: (string | undefined)[]): string | undefined 
 export function getJenkinsConfig(timeoutMs: number): JenkinsConfig {
   const configuredUrl = firstConfigured(
     process.env.ENGINEER_CLI_JENKINS_URL,
-    process.env.LEAP_CLI_JENKINS_URL,
     process.env.JENKINS_URL,
   );
   const username = firstConfigured(
     process.env.ENGINEER_CLI_JENKINS_USER,
-    process.env.LEAP_CLI_JENKINS_USER,
     process.env.JENKINS_USER,
   );
   const token = firstConfigured(
     process.env.ENGINEER_CLI_JENKINS_TOKEN,
-    process.env.LEAP_CLI_JENKINS_TOKEN,
     process.env.JENKINS_API_TOKEN,
     process.env.JENKINS_TOKEN,
   );

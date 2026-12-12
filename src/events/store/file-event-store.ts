@@ -13,7 +13,7 @@ import { CliError } from "../../utils/errors.js";
 import type { AgentNotificationEvent } from "../trae-notification.js";
 
 export function getEventStoreDirectory(): string {
-  const configuredDirectory = process.env.ENGINEER_CLI_EVENT_DIR || process.env.LEAP_CLI_EVENT_DIR;
+  const configuredDirectory = process.env.ENGINEER_CLI_EVENT_DIR;
 
   return configuredDirectory
     ? resolve(configuredDirectory)
