@@ -1,5 +1,11 @@
 # 变更记录
 
+## 未发布
+
+- 更正总入口 Skill 的 JSON 说明，Agent 可以读取写操作的预览结果。
+- GitLab 或 Jenkins 的 JSON 响应体读取超时时，CLI 会报告 HTTP 超时。
+- 单个 TRAE Skill 的管理标记为 JSON `null` 时，将该 Skill 标记为冲突，并继续列出其他 Skill。
+
 ## 0.1.0
 
 首次公开发布 `@swartzmss/engineer-cli`。

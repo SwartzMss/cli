@@ -70,14 +70,14 @@ engineer-cli system status
 engineer-cli --json system status
 ```
 
-JSON 模式下，成功和失败均通过统一结构表达：
+JSON 模式使用统一结果结构。
 
-- `status`：`success` 或 `error`。
-- `data`：成功时的业务数据；失败时不要读取或使用。
-- `error`：稳定错误码、错误摘要和修复提示。
+- `status`：`success` 表示执行成功，`preview` 表示待确认的写操作预览，`error` 表示失败。
+- `data`：`success` 时包含执行结果，`preview` 时包含预览数据。
+- `error`：`error` 时包含稳定错误码、错误摘要和修复提示。
 - `context`：请求 ID、命令和输出模式等上下文。
 
-只有 `status == "success"` 时才能使用 `data`。失败时优先依据 `error.code`、`error.hint` 和 `error.authCommand` 判断下一步，不要通过解析错误文本猜测恢复方式。
+根据 `status` 区分执行结果和待确认的预览。失败时优先依据 `error.code`、`error.hint` 和 `error.authCommand` 判断下一步。
 
 ## 安全与边界
 

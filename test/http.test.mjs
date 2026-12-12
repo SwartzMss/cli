@@ -46,6 +46,38 @@ test("HTTP client reports response schema paths", async () => {
   }
 });
 
+test("HTTP client reports a timeout while reading the JSON response body", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(new ReadableStream({
+    start(controller) {
+      controller.error(new DOMException("Response body aborted", "AbortError"));
+    },
+  }));
+
+  try {
+    await assert.rejects(
+      requestJson("https://example.invalid/status", responseSchema),
+      (error) => error.code === "HTTP_TIMEOUT",
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("HTTP client reports malformed JSON separately from a network error", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response('{"ok":');
+
+  try {
+    await assert.rejects(
+      requestJson("https://example.invalid/status", responseSchema),
+      (error) => error.code === "API_RESPONSE_INVALID_JSON",
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("GET retries retryable server errors", async () => {
   const originalFetch = globalThis.fetch;
   let attempts = 0;

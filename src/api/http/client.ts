@@ -146,7 +146,10 @@ export async function requestJsonWithMetadata<T>(
   let payload: unknown;
   try {
     payload = await response.json();
-  } catch {
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) {
+      throw normalizeNetworkError(error);
+    }
     throw new CliError(
       "API_RESPONSE_INVALID_JSON",
       "The API response was not valid JSON.",

@@ -145,8 +145,8 @@ async function state(root: string, name: string): Promise<State> {
     const marker = join(directory, MARKER);
     const markerInfo = await lstat(marker);
     if (!markerInfo.isFile() || markerInfo.isSymbolicLink()) return { status: "conflict" };
-    const record = JSON.parse(await readFile(marker, "utf8")) as Partial<RecordFile>;
-    if (record.managedBy !== "engineer-cli" || record.skillName !== name ||
+    const record = JSON.parse(await readFile(marker, "utf8")) as Partial<RecordFile> | null;
+    if (record?.managedBy !== "engineer-cli" || record.skillName !== name ||
         typeof record.packageVersion !== "string") {
       return { status: "conflict" };
     }
