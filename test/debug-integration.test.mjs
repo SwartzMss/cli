@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { access, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { access, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { constants } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -41,7 +41,8 @@ test("Linux Core workflow runs against a real GDB-generated Core Dump", {
   const directory = await mkdtemp(join(tmpdir(), "engineer-cli-core-integration-"));
   const source = join(directory, "crash.c");
   const executable = join(directory, "crash-app");
-  const core = join(directory, "core.dump");
+  const generatedCore = join(directory, "core.dump");
+  const core = join(directory, 'core "with spaces".dump');
   const debugDirectory = join(directory, "debug-state");
   const report = join(directory, "core-report.md");
 
@@ -79,7 +80,7 @@ test("Linux Core workflow runs against a real GDB-generated Core Dump", {
         "-ex",
         "run",
         "-ex",
-        `generate-core-file ${core}`,
+        `generate-core-file ${generatedCore}`,
         "--args",
         executable,
       ],
@@ -90,6 +91,7 @@ test("Linux Core workflow runs against a real GDB-generated Core Dump", {
       0,
       `GDB did not generate the integration Core.\n${generateCore.stdout}\n${generateCore.stderr}`,
     );
+    await rename(generatedCore, core);
     await access(core, constants.R_OK);
 
     const inspection = jsonResult(runCli([
