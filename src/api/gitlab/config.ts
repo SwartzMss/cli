@@ -13,17 +13,17 @@ function firstConfigured(...values: (string | undefined)[]): string | undefined 
 
 export function getGitLabConfig(timeoutMs: number): GitLabConfig {
   const configuredUrl = firstConfigured(
-    process.env.LEAP_CLI_GITLAB_URL,
+    process.env.ENGINEER_CLI_GITLAB_URL,
     process.env.GITLAB_URL,
   );
   const token = firstConfigured(
-    process.env.LEAP_CLI_GITLAB_TOKEN,
+    process.env.ENGINEER_CLI_GITLAB_TOKEN,
     process.env.GITLAB_TOKEN,
   );
 
   const missing: string[] = [];
-  if (!configuredUrl) missing.push("LEAP_CLI_GITLAB_URL (or GITLAB_URL)");
-  if (!token) missing.push("LEAP_CLI_GITLAB_TOKEN (or GITLAB_TOKEN)");
+  if (!configuredUrl) missing.push("ENGINEER_CLI_GITLAB_URL (or GITLAB_URL)");
+  if (!token) missing.push("ENGINEER_CLI_GITLAB_TOKEN (or GITLAB_TOKEN)");
 
   if (missing.length > 0) {
     throw new CliError(
@@ -45,7 +45,7 @@ export function getGitLabConfig(timeoutMs: number): GitLabConfig {
       "GITLAB_URL_INVALID",
       "The configured GitLab URL is invalid.",
       {
-        hint: "Set LEAP_CLI_GITLAB_URL to the GitLab instance base URL, for example https://gitlab.example.com.",
+        hint: "Set ENGINEER_CLI_GITLAB_URL to the GitLab instance base URL, for example https://gitlab.example.com.",
         exitCode: 2,
       },
     );
@@ -62,7 +62,7 @@ export function getGitLabConfig(timeoutMs: number): GitLabConfig {
       "GITLAB_URL_INVALID",
       "The configured GitLab URL must be an HTTP(S) instance URL without credentials, query, or fragment.",
       {
-        hint: "Set LEAP_CLI_GITLAB_URL to the GitLab instance base URL.",
+        hint: "Set ENGINEER_CLI_GITLAB_URL to the GitLab instance base URL.",
         exitCode: 2,
       },
     );

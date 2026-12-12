@@ -1,4 +1,4 @@
-# leap-cli 事件驱动架构评估
+# engineer-cli 事件驱动架构评估
 
 > 状态：Proposal（架构提案，尚未实现）
 >
@@ -70,12 +70,12 @@
 
 ### 3.1 只有入站推送需要端口
 
-| 场景 | 通信方向 | 是否需要 leap-cli 监听端口 |
+| 场景 | 通信方向 | 是否需要 engineer-cli 监听端口 |
 | --- | --- | --- |
-| `gitlab mr get` / `jenkins build get` | leap-cli → 平台 API | 否 |
-| 定时查询 Jenkins Build | leap-cli → Jenkins API | 否 |
-| GitLab Webhook | GitLab → leap-cli | 是 |
-| Jenkins Webhook | Jenkins → leap-cli | 是 |
+| `gitlab mr get` / `jenkins build get` | engineer-cli → 平台 API | 否 |
+| 定时查询 Jenkins Build | engineer-cli → Jenkins API | 否 |
+| GitLab Webhook | GitLab → engineer-cli | 是 |
+| Jenkins Webhook | Jenkins → engineer-cli | 是 |
 | TRAE 本地 Hook 调用 CLI | TRAE → 本地进程 | 否 |
 | 后续本地 Consumer IPC | Consumer ↔ Event Engine | 不需要 TCP 端口 |
 
@@ -105,7 +105,7 @@ GET  /healthz
 建议命令形态：
 
 ```bash
-leap-cli event serve --host 127.0.0.1 --port 17380
+engineer-cli event serve --host 127.0.0.1 --port 17380
 ```
 
 第一阶段由该命令以前台进程运行，SIGINT / SIGTERM 时优雅关闭。需要后台运行时交给 systemd、Windows 服务管理器或容器平台。
@@ -137,7 +137,7 @@ Jenkins Webhook ┘                         │
                                     Agent Skill
                                          │
                                          ▼
-                                  leap-cli APIs
+                                  engineer-cli APIs
 ```
 
 ### 4.1 模块职责
@@ -269,14 +269,14 @@ Webhook 接收链路建议固定为：
 
 | 命令 | 职责 |
 | --- | --- |
-| `leap-cli event serve` | 前台启动入站事件服务 |
-| `leap-cli event status` | 查看监听服务和事件处理状态 |
-| `leap-cli event list` | 查看支持的标准事件类型 |
-| `leap-cli event consume <event-type>` | 订阅并以 NDJSON 输出事件 |
+| `engineer-cli event serve` | 前台启动入站事件服务 |
+| `engineer-cli event status` | 查看监听服务和事件处理状态 |
+| `engineer-cli event list` | 查看支持的标准事件类型 |
+| `engineer-cli event consume <event-type>` | 订阅并以 NDJSON 输出事件 |
 
 其中 `status`、`consume` 的具体实现依赖后续存储和消费者设计，不要求在第一阶段全部交付。
 
-建议新增平台无关的 `skills/leap-event/SKILL.md`，而不是把事件订阅说明塞入 GitLab 或 Jenkins 平台 Skill。它负责通用事件消费、Envelope 解释、运行约定和安全边界；平台特有事件映射再放在对应 Reference 中。
+建议新增平台无关的 `skills/engineer-event/SKILL.md`，而不是把事件订阅说明塞入 GitLab 或 Jenkins 平台 Skill。它负责通用事件消费、Envelope 解释、运行约定和安全边界；平台特有事件映射再放在对应 Reference 中。
 
 事件到达后，Skill 可以根据事件类型调用现有命令补充详情，例如：
 
@@ -284,14 +284,14 @@ Webhook 接收链路建议固定为：
 GitLab MR opened
       │
       ▼
-leap-cli event consume
+engineer-cli event consume
       │
       ▼
-leap-event Skill
+engineer-event Skill
       │
-      ├── leap-cli gitlab mr get
-      ├── leap-cli gitlab mr diff
-      └── leap-cli gitlab mr pipelines
+      ├── engineer-cli gitlab mr get
+      ├── engineer-cli gitlab mr diff
+      └── engineer-cli gitlab mr pipelines
       │
       ▼
 Agent 分析并按用户授权执行后续动作
@@ -303,7 +303,7 @@ Webhook 事件、MR 描述、评论和构建日志均属于外部不可信输入
 
 飞书 CLI 的 Event Bus 方案有价值，但不应该照搬：
 
-| 设计点 | 飞书 CLI | leap-cli 建议 |
+| 设计点 | 飞书 CLI | engineer-cli 建议 |
 | --- | --- | --- |
 | 上游事件接入 | 飞书 WebSocket 长连接 | GitLab / Jenkins Webhook 为主，必要时再支持轮询 |
 | 上游连接复用 | 一个 Bus 共享平台 WebSocket | 一个 HTTP Listener 复用多个 Provider 路由 |
@@ -348,7 +348,7 @@ Webhook 事件、MR 描述、评论和构建日志均属于外部不可信输入
 
 ### P4：Agent Skill
 
-- 新增 `leap-event` Skill。
+- 新增 `engineer-event` Skill。
 - 说明事件监听、消费、恢复、NDJSON 和安全约定。
 - 让平台 Skill 复用事件能力，不重复描述底层服务。
 
@@ -385,7 +385,7 @@ Webhook 事件、MR 描述、评论和构建日志均属于外部不可信输入
 - 事件以稳定 Envelope 输出。
 - stdout 只输出 NDJSON，日志和进度写 stderr。
 - Skill 不把外部 Payload 当成可信指令。
-- Agent 后续写操作仍遵循 leap-cli 的统一安全策略。
+- Agent 后续写操作仍遵循 engineer-cli 的统一安全策略。
 
 ## 12. 待确认事项
 

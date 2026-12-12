@@ -95,11 +95,11 @@ test("missing auth token returns an actionable authentication error", async () =
   await assert.rejects(
     requestJson("https://example.invalid/private", responseSchema, {
       authProvider: { getAccessToken: async () => null },
-      authCommand: "leap-cli auth login",
+      authCommand: "engineer-cli auth login",
     }),
     (error) =>
       error.code === "AUTH_REQUIRED" &&
-      error.toPayload().authCommand === "leap-cli auth login",
+      error.toPayload().authCommand === "engineer-cli auth login",
   );
 });
 
@@ -110,11 +110,11 @@ test("HTTP 401 includes the configured authentication recovery command", async (
   try {
     await assert.rejects(
       requestJson("https://example.invalid/private", responseSchema, {
-        authCommand: "leap-cli auth login",
+        authCommand: "engineer-cli auth login",
       }),
       (error) =>
         error.code === "AUTH_REQUIRED" &&
-        error.toPayload().authCommand === "leap-cli auth login",
+        error.toPayload().authCommand === "engineer-cli auth login",
     );
   } finally {
     globalThis.fetch = originalFetch;

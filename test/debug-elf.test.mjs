@@ -8,7 +8,7 @@ import { inspectCoreInputs } from "../dist/runtime/debug/elf/inspect.js";
 test("ELF inspector validates Core and executable architecture and reads Build ID", {
   skip: process.platform !== "linux",
 }, async () => {
-  const directory = await mkdtemp(join(tmpdir(), "leap-cli-elf-"));
+  const directory = await mkdtemp(join(tmpdir(), "engineer-cli-elf-"));
   const readelf = join(directory, "fake readelf");
   const core = join(directory, "core.elf");
   const executable = join(directory, "application.elf");

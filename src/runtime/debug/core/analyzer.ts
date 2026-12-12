@@ -317,7 +317,7 @@ function assertLinuxHost(): void {
       "UNSUPPORTED_PLATFORM",
       "Linux Core Dump analysis is currently supported only on Linux hosts.",
       {
-        hint: "Run leap-cli debug core commands in the Linux environment that has the target GDB toolchain.",
+        hint: "Run engineer-cli debug core commands in the Linux environment that has the target GDB toolchain.",
         exitCode: 2,
       },
     );

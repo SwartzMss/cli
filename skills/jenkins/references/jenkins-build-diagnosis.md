@@ -1,6 +1,6 @@
 # Jenkins Build 故障诊断工作流
 
-使用 leap-cli 获取 Jenkins Job 元数据、近期 Build 摘要、指定 Build 详情和控制台日志证据。诊断必须基于实际获取的构建数据，不能仅根据 Job 名称或构建状态猜测。
+使用 engineer-cli 获取 Jenkins Job 元数据、近期 Build 摘要、指定 Build 详情和控制台日志证据。诊断必须基于实际获取的构建数据，不能仅根据 Job 名称或构建状态猜测。
 
 ## 适用场景与输入
 
@@ -60,19 +60,19 @@
 1. 查看 Job 信息和最近一次构建的引用信息：
 
    ~~~bash
-   leap-cli --json jenkins job get "<job-full-name>"
+   engineer-cli --json jenkins job get "<job-full-name>"
    ~~~
 
 2. 当需要分析趋势或进行对比时，查看近期构建历史：
 
    ~~~bash
-   leap-cli --json jenkins job builds "<job-full-name>" 10
+   engineer-cli --json jenkins job builds "<job-full-name>" 10
    ~~~
 
 3. 查看用户指定的 Build 或最近一次 Build：
 
    ~~~bash
-   leap-cli --json jenkins build get "<job-full-name>" <build-number>
+   engineer-cli --json jenkins build get "<job-full-name>" <build-number>
    ~~~
 
    支持的选择器包括正整数构建编号、`lastBuild`、`lastSuccessfulBuild`、`lastFailedBuild` 和 `lastCompletedBuild`。
@@ -80,7 +80,7 @@
 4. 对于失败、不稳定或原因不明的 Build，获取其控制台日志末尾内容：
 
    ~~~bash
-   leap-cli --json jenkins build log "<job-full-name>" <build-number> 200
+   engineer-cli --json jenkins build log "<job-full-name>" <build-number> 200
    ~~~
 
    默认获取 200 行，最多获取 2000 行。如果返回结果中的 `truncated: true`，必须说明只检查了日志末尾，不能声称已经检查完整日志。

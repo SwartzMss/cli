@@ -1,8 +1,8 @@
-# leap-cli 架构说明
+# engineer-cli 架构说明
 
 ## 1. 项目定位
 
-leap-cli 是面向开发者和 AI Agent 的统一命令行工具，负责将内部研发平台的常用访问能力收敛到一个命令入口。
+engineer-cli 是面向开发者和 AI Agent 的统一命令行工具，负责将内部研发平台的常用访问能力收敛到一个命令入口。
 
 核心原则：
 
@@ -124,7 +124,7 @@ docs/                           架构与调用链说明
 
 ## 4. 命令调用链
 
-以 `leap-cli --json system status` 为例：
+以 `engineer-cli --json system status` 为例：
 
 1. **启动和按需加载命令域**
    - `src/cli.ts` 检查 Node.js 运行环境并进入 CLI。
@@ -212,7 +212,7 @@ docs/                           架构与调用链说明
 失败：
 
 ```json
-{"status":"error","data":null,"error":{"code":"AUTH_REQUIRED","message":"Authentication is required.","hint":"Authenticate and retry.","authCommand":"leap-cli auth login"},"context":{"requestId":"...","command":"system status","mode":"json"}}
+{"status":"error","data":null,"error":{"code":"AUTH_REQUIRED","message":"Authentication is required.","hint":"Authenticate and retry.","authCommand":"engineer-cli auth login"},"context":{"requestId":"...","command":"system status","mode":"json"}}
 ```
 
 约束：
@@ -255,7 +255,7 @@ CLI 提供确定、可验证的平台访问命令；Skill 为 Agent 提供工具
 
 | 类型 | 目录 | 职责 |
 | --- | --- | --- |
-| 工具级入口 | `skills/leap-cli/` | 说明 CLI 定位、命令发现、全局参数、JSON 输出和通用调用边界 |
+| 工具级入口 | `skills/engineer-cli/` | 说明 CLI 定位、命令发现、全局参数、JSON 输出和通用调用边界 |
 | 平台 Skill | `skills/gitlab/` | GitLab 平台统一入口；根据任务路由到 MR 查询或评审 Reference |
 | 平台 Skill | `skills/jenkins/` | Jenkins 平台统一入口；根据任务路由到 Job、Build 或故障诊断 Reference |
 
@@ -265,7 +265,7 @@ CLI 提供确定、可验证的平台访问命令；Skill 为 Agent 提供工具
 
 ~~~text
 skills/
-├── leap-cli/
+├── engineer-cli/
 │   └── SKILL.md
 ├── gitlab/
 │   ├── SKILL.md
@@ -282,8 +282,8 @@ skills/
 
 ### 职责边界
 
-- `leap-cli` 是可执行命令行工具，负责参数解析、确定性执行、平台 API 访问、响应校验和统一输出。
-- `leap-cli` 基础 Skill 是工具级使用入口，不是 CLI 的业务执行层，也不是承载所有公共规则的 `common/shared` Skill。
+- `engineer-cli` 是可执行命令行工具，负责参数解析、确定性执行、平台 API 访问、响应校验和统一输出。
+- `engineer-cli` 基础 Skill 是工具级使用入口，不是 CLI 的业务执行层，也不是承载所有公共规则的 `common/shared` Skill。
 - 基础 Skill 负责工具定位、命令发现和通用调用约定；不复制平台 Skill 的操作步骤。
 - 平台 Skill 负责平台场景识别、Reference 路由和安全边界；不重复实现 CLI 已有的平台认证和 API 访问逻辑。
 - Reference 承载具体子命令、操作步骤、跨命令工作流和检查清单；按任务渐进加载，不要求每次读取整个目录。
@@ -294,7 +294,7 @@ skills/
 
 ### CLI 调用约定
 
-- 执行前先用 `leap-cli --help`、`leap-cli <domain> --help` 或叶子命令的 `--help` 发现真实支持的命令和参数，不猜测命令或选项。
+- 执行前先用 `engineer-cli --help`、`engineer-cli <domain> --help` 或叶子命令的 `--help` 发现真实支持的命令和参数，不猜测命令或选项。
 - 调用 CLI 时优先使用 JSON 模式，并根据 `status`、`data` 和 `error` 字段处理结果。
 - 全局参数放在第一个命令域之前；凭证不放入命令参数、日志或对话内容。
 - 写操作遵循 CLI 的统一安全策略；只有获得用户明确授权后才提交，`--dry-run` 始终优先。
@@ -311,7 +311,7 @@ skills/
 | `gitlab mr approvals` | `GET /projects/:id/merge_requests/:iid/approvals` | 审批状态和已审批人 |
 | `gitlab mr discussions` | `GET /projects/:id/merge_requests/:iid/discussions` | 评审讨论和未解决线程 |
 
-配置使用 `LEAP_CLI_GITLAB_URL` / `LEAP_CLI_GITLAB_TOKEN`，同时兼容 `GITLAB_URL` / `GITLAB_TOKEN`。访问令牌只从环境读取，不进入命令参数或 JSON 输出；只读命令建议使用 `read_api` scope。
+配置使用 `ENGINEER_CLI_GITLAB_URL` / `ENGINEER_CLI_GITLAB_TOKEN`，同时兼容 `GITLAB_URL` / `GITLAB_TOKEN`。访问令牌只从环境读取，不进入命令参数或 JSON 输出；只读命令建议使用 `read_api` scope。
 
 项目路径作为一个 URL 编码的路径参数传递，因此 `group/subgroup/project` 不会被拆成多个 API 路径段。列表接口按 GitLab 的 `X-Next-Page` 响应头翻页，最多读取 10 页；如果达到上限，会通过 `pagination.truncated` 和 `nextPage` 明确标记不完整。
 
@@ -330,7 +330,7 @@ Jenkins 采用 Remote Access API 的 JSON 接口，不引入 Jenkins SDK 或额�
 | `jenkins build get` | `GET /job/.../:build/api/json` | 指定或快捷选择 Build 的状态、结果、耗时和产物 |
 | `jenkins build log` | `GET /job/.../:build/consoleText` | 获取 Console Log 的尾部行 |
 
-认证使用 Jenkins 用户名与 API Token 的 HTTP Basic Authentication。配置由 `LEAP_CLI_JENKINS_URL`、`LEAP_CLI_JENKINS_USER`、`LEAP_CLI_JENKINS_TOKEN` 提供，并兼容常见的 `JENKINS_URL`、`JENKINS_USER`、`JENKINS_API_TOKEN`。URL 可以带反向代理上下文路径；凭证不放在 URL、命令参数、日志或错误详情中。
+认证使用 Jenkins 用户名与 API Token 的 HTTP Basic Authentication。配置由 `ENGINEER_CLI_JENKINS_URL`、`ENGINEER_CLI_JENKINS_USER`、`ENGINEER_CLI_JENKINS_TOKEN` 提供，并兼容常见的 `JENKINS_URL`、`JENKINS_USER`、`JENKINS_API_TOKEN`。URL 可以带反向代理上下文路径；凭证不放在 URL、命令参数、日志或错误详情中。
 
 所有命令只使用 GET。它们不触发构建、不停止或重试 Build、不修改 Job 配置，因此不需要 CSRF Crumb。构建日志按尾部行数返回，默认 200 行、上限 2000 行；这是返回结果限制，不代表 Jenkins 服务端只传输这些行。
 
@@ -375,15 +375,15 @@ npm run check
 
 | 命令 | 行为 |
 | --- | --- |
-| `leap-cli skills list` | 列出 npm 包内 Skill，以及目标目录中的安装状态 |
-| `leap-cli skills install <name> / --all` | 安装一个或全部随包分发的 Skill |
-| `leap-cli skills update <name> / --all` | 更新由 leap-cli 管理的 Skill |
-| `leap-cli skills uninstall <name> / --all` | 卸载由 leap-cli 管理的 Skill |
+| `engineer-cli skills list` | 列出 npm 包内 Skill，以及目标目录中的安装状态 |
+| `engineer-cli skills install <name> / --all` | 安装一个或全部随包分发的 Skill |
+| `engineer-cli skills update <name> / --all` | 更新由 engineer-cli 管理的 Skill |
+| `engineer-cli skills uninstall <name> / --all` | 卸载由 engineer-cli 管理的 Skill |
 
 - `install`、`update` 和 `uninstall` 都通过统一写操作执行器，默认只预览；只有显式提供全局 `--yes` 才执行，`--dry-run` 优先。
-- 每个已安装 Skill 目录包含一个隐藏的 `.leap-cli-managed.json` 管理标记，记录管理者、Skill 名称和包版本。该文件不属于源 Skill。
-- 安装遇到没有 leap-cli 管理标记的同名目录时拒绝覆盖。
-- 更新和卸载只处理具有合法 leap-cli 管理标记的目录，不触碰用户自行创建或由其他工具管理的 Skill。
+- 每个已安装 Skill 目录包含一个隐藏的 `.engineer-cli-managed.json` 管理标记，记录管理者、Skill 名称和包版本。该文件不属于源 Skill。
+- 安装遇到没有 engineer-cli 管理标记的同名目录时拒绝覆盖。
+- 更新和卸载只处理具有合法 engineer-cli 管理标记的目录，不触碰用户自行创建或由其他工具管理的 Skill。
 - 更新会替换被管理 Skill 目录的内容；用户不应在该目录中保存需要保留的自定义修改。
 - npm `postinstall` 不自动写入 TRAE 用户目录。CLI 安装与 Skill 部署保持独立，用户显式执行 Skill 管理命令。
 - npm 包的 `files` 已包含根目录 `skills/`，管理器从当前安装包本地读取 Skill，不访问 GitHub 或其他远程服务。
@@ -392,7 +392,7 @@ npm run check
 
 ## 16. TRAE Notification Hook 事件接入
 
-TRAE 的 Notification Hook 通过 stdin 向命令传递 JSON。它是异步、非阻断事件，Hook 的 stdout 和退出码不会改变 Agent 主流程。leap-cli 通过 `event ingest --source trae-hook` 接收该输入。
+TRAE 的 Notification Hook 通过 stdin 向命令传递 JSON。它是异步、非阻断事件，Hook 的 stdout 和退出码不会改变 Agent 主流程。engineer-cli 通过 `event ingest --source trae-hook` 接收该输入。
 
 ### 职责边界
 
@@ -406,7 +406,7 @@ TRAE 的 Notification Hook 通过 stdin 向命令传递 JSON。它是异步、�
 - 只接受 `hook_event_name = Notification`，以及 TRAE 当前定义的五种 `notification_type`。
 - 统一事件类型为 `agent.notification`，保留会话 ID、通知类型、消息、工作目录、工作区根目录、工具调用 ID 和接收时间。
 - 不持久化 Payload 中未显式允许的字段，避免意外保存成员邮箱、模型标识、仓库地址或分支信息。
-- 默认写入用户目录下的 `.leap-cli/events`；可通过 `LEAP_CLI_EVENT_DIR` 指定目录。
+- 默认写入用户目录下的 `.engineer-cli/events`；可通过 `ENGINEER_CLI_EVENT_DIR` 指定目录。
 - 每个事件单独写入 JSON 文件，先写临时文件再原子重命名。POSIX 文件权限使用目录 `0700`、文件 `0600`。
 - 当前版本不自动清理事件记录；用户可按需删除本地事件目录。
 
@@ -414,8 +414,8 @@ TRAE 的 Notification Hook 通过 stdin 向命令传递 JSON。它是异步、�
 
 | 命令 | 职责 |
 | --- | --- |
-| `leap-cli event ingest --source trae-hook` | 从 stdin 接收 TRAE Notification Hook JSON 并持久化 |
-| `leap-cli event list --limit 20` | 查看最近的本地 Agent 通知事件 |
+| `engineer-cli event ingest --source trae-hook` | 从 stdin 接收 TRAE Notification Hook JSON 并持久化 |
+| `engineer-cli event list --limit 20` | 查看最近的本地 Agent 通知事件 |
 
 `event ingest` 的访问类型为 `local`：它会写入本地事件目录，但不产生远端业务变更，因此不要求 `--yes`。输入限制为 64 KiB，解析失败或持久化失败时返回结构化错误；持久化成功后才返回成功结果。
 

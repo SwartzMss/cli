@@ -26,7 +26,7 @@ async function readPackageVersion(): Promise<string> {
 /** Read information about the local CLI process and its Node.js runtime. */
 export async function readRuntimeStatus(): Promise<SystemRuntimeStatus> {
   return {
-    application: "leap-cli",
+    application: "engineer-cli",
     version: await readPackageVersion(),
     nodeVersion: process.version,
     platform: process.platform,

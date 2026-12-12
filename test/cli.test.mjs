@@ -24,7 +24,7 @@ test("CLI exposes root and selected-domain help plus version", () => {
   assert.match(help.stdout, /jenkins/);
   assert.match(help.stdout, /event/);
   assert.match(help.stdout, /debug/);
-  assert.match(help.stdout, /^Usage: leap-cli\b/m);
+  assert.match(help.stdout, /^Usage: engineer-cli\b/m);
   assert.doesNotMatch(help.stdout, /--verbose/);
 
   const domainHelp = runCli(["system", "--help"]);
@@ -87,7 +87,7 @@ test("system status emits one JSON envelope to stdout and progress to stderr", (
   const payload = JSON.parse(result.stdout);
   assert.equal(payload.status, "success");
   assert.equal(payload.error, null);
-  assert.equal(payload.data.application, "leap-cli");
+  assert.equal(payload.data.application, "engineer-cli");
   assert.equal(payload.context.command, "system status");
   assert.equal(payload.context.mode, "json");
 
@@ -119,11 +119,11 @@ test("JSON parse errors use the same one-line stdout envelope", () => {
   assert.equal(payload.status, "error");
   assert.equal(payload.data, null);
   assert.equal(payload.error.code, "INVALID_ARGUMENTS");
-  assert.match(payload.error.hint, /leap-cli --help/);
+  assert.match(payload.error.hint, /engineer-cli --help/);
 });
 
 test("TRAE Notification Hook payloads are normalized and persisted locally", async () => {
-  const eventDirectory = await mkdtemp(join(tmpdir(), "leap-cli-events-"));
+  const eventDirectory = await mkdtemp(join(tmpdir(), "engineer-cli-events-"));
 
   try {
     const payload = {
@@ -143,7 +143,7 @@ test("TRAE Notification Hook payloads are normalized and persisted locally", asy
       ["--json", "event", "ingest", "--source", "trae-hook"],
       {
         input: JSON.stringify(payload),
-        env: { LEAP_CLI_EVENT_DIR: eventDirectory },
+        env: { ENGINEER_CLI_EVENT_DIR: eventDirectory },
       },
     );
 
@@ -172,7 +172,7 @@ test("TRAE Notification Hook payloads are normalized and persisted locally", asy
 
     const list = runCli(
       ["--json", "event", "list", "--limit", "5"],
-      { env: { LEAP_CLI_EVENT_DIR: eventDirectory } },
+      { env: { ENGINEER_CLI_EVENT_DIR: eventDirectory } },
     );
     assert.equal(list.status, 0, list.stderr);
     const listEnvelope = JSON.parse(list.stdout);
@@ -184,7 +184,7 @@ test("TRAE Notification Hook payloads are normalized and persisted locally", asy
 });
 
 test("event ingest rejects non-Notification Hook payloads", async () => {
-  const eventDirectory = await mkdtemp(join(tmpdir(), "leap-cli-events-"));
+  const eventDirectory = await mkdtemp(join(tmpdir(), "engineer-cli-events-"));
 
   try {
     const result = runCli(
@@ -196,7 +196,7 @@ test("event ingest rejects non-Notification Hook payloads", async () => {
           notification_type: "idle_prompt",
           message: "not a Notification event",
         }),
-        env: { LEAP_CLI_EVENT_DIR: eventDirectory },
+        env: { ENGINEER_CLI_EVENT_DIR: eventDirectory },
       },
     );
 

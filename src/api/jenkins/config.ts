@@ -12,25 +12,25 @@ function firstConfigured(...values: (string | undefined)[]): string | undefined 
 
 export function getJenkinsConfig(timeoutMs: number): JenkinsConfig {
   const configuredUrl = firstConfigured(
-    process.env.LEAP_CLI_JENKINS_URL,
+    process.env.ENGINEER_CLI_JENKINS_URL,
     process.env.JENKINS_URL,
   );
   const username = firstConfigured(
-    process.env.LEAP_CLI_JENKINS_USER,
+    process.env.ENGINEER_CLI_JENKINS_USER,
     process.env.JENKINS_USER,
   );
   const token = firstConfigured(
-    process.env.LEAP_CLI_JENKINS_TOKEN,
+    process.env.ENGINEER_CLI_JENKINS_TOKEN,
     process.env.JENKINS_API_TOKEN,
     process.env.JENKINS_TOKEN,
   );
 
   const missing: string[] = [];
-  if (!configuredUrl) missing.push("LEAP_CLI_JENKINS_URL (or JENKINS_URL)");
-  if (!username) missing.push("LEAP_CLI_JENKINS_USER (or JENKINS_USER)");
+  if (!configuredUrl) missing.push("ENGINEER_CLI_JENKINS_URL (or JENKINS_URL)");
+  if (!username) missing.push("ENGINEER_CLI_JENKINS_USER (or JENKINS_USER)");
   if (!token) {
     missing.push(
-      "LEAP_CLI_JENKINS_TOKEN (or JENKINS_API_TOKEN / JENKINS_TOKEN)",
+      "ENGINEER_CLI_JENKINS_TOKEN (or JENKINS_API_TOKEN / JENKINS_TOKEN)",
     );
   }
 
@@ -54,7 +54,7 @@ export function getJenkinsConfig(timeoutMs: number): JenkinsConfig {
       "JENKINS_URL_INVALID",
       "The configured Jenkins URL is invalid.",
       {
-        hint: "Set LEAP_CLI_JENKINS_URL to the Jenkins base URL, including any reverse-proxy context path.",
+        hint: "Set ENGINEER_CLI_JENKINS_URL to the Jenkins base URL, including any reverse-proxy context path.",
         exitCode: 2,
       },
     );

@@ -8,7 +8,7 @@ import { withGdbMi } from "../dist/runtime/debug/gdb/mi-client.js";
 test("GDB/MI client communicates with a local debugger process without a shell", {
   skip: process.platform !== "linux",
 }, async () => {
-  const directory = await mkdtemp(join(tmpdir(), "leap-cli-fake-gdb-"));
+  const directory = await mkdtemp(join(tmpdir(), "engineer-cli-fake-gdb-"));
   const executable = join(directory, "fake gdb");
   const script = [
     "#!/usr/bin/env node",

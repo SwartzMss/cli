@@ -38,10 +38,10 @@ async function isMissing(path) {
 }
 
 test("TRAE Skills can be listed, previewed, installed, updated, and safely uninstalled", async () => {
-  const workspace = await mkdtemp(join(tmpdir(), "leap-cli-trae-skills-"));
+  const workspace = await mkdtemp(join(tmpdir(), "engineer-cli-trae-skills-"));
   const targetRoot = join(workspace, ".trae", "skills");
   const skillDirectory = join(targetRoot, "gitlab");
-  const markerPath = join(skillDirectory, ".leap-cli-managed.json");
+  const markerPath = join(skillDirectory, ".engineer-cli-managed.json");
 
   try {
     const list = runJson([
@@ -55,7 +55,7 @@ test("TRAE Skills can be listed, previewed, installed, updated, and safely unins
       list.payload.data.skills.some((skill) => skill.name === "gitlab"),
     );
     assert.ok(list.payload.data.skills.some((skill) => skill.name === "jenkins"));
-    assert.ok(list.payload.data.skills.some((skill) => skill.name === "leap-cli"));
+    assert.ok(list.payload.data.skills.some((skill) => skill.name === "engineer-cli"));
     assert.equal(
       list.payload.data.skills.find((skill) => skill.name === "gitlab").status,
       "not-installed",
@@ -83,7 +83,7 @@ test("TRAE Skills can be listed, previewed, installed, updated, and safely unins
     assert.match(await readFile(join(skillDirectory, "references", "gitlab-mr-review.md"), "utf8"), /评审结论/);
 
     const marker = JSON.parse(await readFile(markerPath, "utf8"));
-    assert.equal(marker.managedBy, "leap-cli");
+    assert.equal(marker.managedBy, "engineer-cli");
     assert.equal(marker.skillName, "gitlab");
     assert.equal(typeof marker.packageVersion, "string");
 

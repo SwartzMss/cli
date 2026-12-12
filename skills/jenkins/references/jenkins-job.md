@@ -2,8 +2,8 @@
 
 本 Reference 对应以下只读命令：
 
-- `leap-cli jenkins job get <job-full-name>`
-- `leap-cli jenkins job builds <job-full-name> <count>`
+- `engineer-cli jenkins job get <job-full-name>`
+- `engineer-cli jenkins job builds <job-full-name> <count>`
 
 ## Job 名称
 
@@ -14,7 +14,7 @@ Jenkins Job 位于文件夹中时，必须传入完整路径，并使用斜杠�
 ## 查询 Job 信息
 
 ~~~bash
-leap-cli --json jenkins job get "team/platform/build"
+engineer-cli --json jenkins job get "team/platform/build"
 ~~~
 
 用于查看 Job 基本信息、构建引用和最近一次/最近成功/最近失败构建信息。具体字段以当前 CLI JSON 响应为准，不要根据 Job 名称猜测分支、参数或运行环境。
@@ -22,7 +22,7 @@ leap-cli --json jenkins job get "team/platform/build"
 ## 查询近期构建
 
 ~~~bash
-leap-cli --json jenkins job builds "team/platform/build" 10
+engineer-cli --json jenkins job builds "team/platform/build" 10
 ~~~
 
 数量范围为 1-50。根据返回的构建编号、时间戳、结果和耗时进行对比。构建编号间隔或耗时变化本身不能证明源码变化或回归。

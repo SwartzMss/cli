@@ -1,23 +1,23 @@
 ---
-name: leap-cli
-description: "leap-cli 通用工具入口：了解工具定位、发现命令、查看帮助、使用全局参数和结构化输出，并调用没有专用业务 Skill 覆盖的基础命令。用户询问 leap-cli 的一般使用方式，或需要发现和执行其他平台命令时使用。GitLab 平台任务优先使用 gitlab；Jenkins 平台任务优先使用 jenkins。"
+name: engineer-cli
+description: "engineer-cli 通用工具入口：了解工具定位、发现命令、查看帮助、使用全局参数和结构化输出，并调用没有专用业务 Skill 覆盖的基础命令。用户询问 engineer-cli 的一般使用方式，或需要发现和执行其他平台命令时使用。GitLab 平台任务优先使用 gitlab；Jenkins 平台任务优先使用 jenkins。"
 metadata:
   requires:
     bins:
-      - leap-cli
+      - engineer-cli
 ---
 
-# leap-cli 基础使用
+# engineer-cli 基础使用
 
 ## 定位
 
-`leap-cli` 是面向开发者和 AI Agent 的统一命令行工具，负责提供确定、可组合的平台访问能力。
+`engineer-cli` 是面向开发者和 AI Agent 的统一命令行工具，负责提供确定、可组合的平台访问能力。
 
 本 Skill 只说明如何发现和使用 CLI，不承载具体业务工作流，也不替代 GitLab、Jenkins 等业务 Skill。
 
 ## 适用场景
 
-- 用户询问 leap-cli 是什么、如何使用或如何发现命令。
+- 用户询问 engineer-cli 是什么、如何使用或如何发现命令。
 - 用户需要查看 CLI、命令域或具体子命令的帮助。
 - 用户需要调用尚无专用业务 Skill 覆盖的平台命令。
 - 用户需要理解 CLI 的全局参数、JSON 输出和通用错误处理方式。
@@ -39,24 +39,24 @@ metadata:
 
 ```bash
 # 查看全部命令域和全局选项
-leap-cli --help
+engineer-cli --help
 
 # 查看指定命令域
-leap-cli <domain> --help
+engineer-cli <domain> --help
 
 # 查看具体子命令
-leap-cli <domain> <command> --help
+engineer-cli <domain> <command> --help
 ```
 
 当前已知命令域包括：
 
-- `system`：本机运行环境与 CLI 状态。用 `leap-cli --json system update` 预览 npm 全局安装的 CLI 更新。若目标版本有发布说明，从 `data.releaseNotes.reason` 和 `data.releaseNotes.changes` 读取原因和变更条目。获得授权后用 `leap-cli --yes system update` 安装新版。
+- `system`：本机运行环境与 CLI 状态。用 `engineer-cli --json system update` 预览 npm 全局安装的 CLI 更新。若目标版本有发布说明，从 `data.releaseNotes.reason` 和 `data.releaseNotes.changes` 读取原因和变更条目。获得授权后用 `engineer-cli --yes system update` 安装新版。
 - `gitlab`：GitLab 平台能力。
 - `jenkins`：Jenkins 平台能力。
 - `debug`：Linux Core Dump 检查与 GDB 证据采集；当前使用 CLI 帮助确认具体命令。
 - `event`：接收和查看本机 Agent 事件；TRAE Notification Hook 接入方式见 [trae-notification-hook.md](references/trae-notification-hook.md)。
 
-以上列表仅用于快速理解；实际支持范围以当前安装版本的 `leap-cli --help` 为准。新增平台域不要求同步新增业务 Skill。
+以上列表仅用于快速理解；实际支持范围以当前安装版本的 `engineer-cli --help` 为准。新增平台域不要求同步新增业务 Skill。
 
 ## 通用调用约定
 
@@ -67,8 +67,8 @@ leap-cli <domain> <command> --help
 示例：
 
 ```bash
-leap-cli system status
-leap-cli --json system status
+engineer-cli system status
+engineer-cli --json system status
 ```
 
 JSON 模式下，成功和失败均通过统一结构表达：

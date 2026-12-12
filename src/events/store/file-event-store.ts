@@ -13,11 +13,11 @@ import { CliError } from "../../utils/errors.js";
 import type { AgentNotificationEvent } from "../trae-notification.js";
 
 export function getEventStoreDirectory(): string {
-  const configuredDirectory = process.env.LEAP_CLI_EVENT_DIR;
+  const configuredDirectory = process.env.ENGINEER_CLI_EVENT_DIR;
 
   return configuredDirectory
     ? resolve(configuredDirectory)
-    : join(homedir(), ".leap-cli", "events");
+    : join(homedir(), ".engineer-cli", "events");
 }
 
 export async function persistEvent(

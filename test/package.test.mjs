@@ -6,10 +6,10 @@ import test from "node:test";
 const packagePath = fileURLToPath(new URL("../package.json", import.meta.url));
 const packageInfo = JSON.parse(await readFile(packagePath, "utf8"));
 
-test("npm exposes the compiled entrypoint as the leap-cli command", () => {
-  assert.equal(packageInfo.name, "leap-cli");
+test("npm exposes the compiled entrypoint as the engineer-cli command", () => {
+  assert.equal(packageInfo.name, "engineer-cli");
   assert.deepEqual(packageInfo.bin, {
-    "leap-cli": "./dist/cli.js",
+    "engineer-cli": "./dist/cli.js",
   });
 });
 

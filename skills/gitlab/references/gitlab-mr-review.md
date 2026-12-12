@@ -1,6 +1,6 @@
 # GitLab MR 评审工作流
 
-基于实际代码变更评审一个 GitLab Merge Request。所有 GitLab API 访问都必须通过 leap-cli 完成；使用模型进行代码分析、风险判断和结果归纳。
+基于实际代码变更评审一个 GitLab Merge Request。所有 GitLab API 访问都必须通过 engineer-cli 完成；使用模型进行代码分析、风险判断和结果归纳。
 
 ## 适用场景与输入
 
@@ -58,31 +58,31 @@
 1. 获取 MR 元数据和可合并状态：
 
    ~~~bash
-   leap-cli --json gitlab mr get "<project>" <iid>
+   engineer-cli --json gitlab mr get "<project>" <iid>
    ~~~
 
 2. 获取变更文件和代码差异：
 
    ~~~bash
-   leap-cli --json gitlab mr diff "<project>" <iid>
+   engineer-cli --json gitlab mr diff "<project>" <iid>
    ~~~
 
 3. 获取 MR 关联的流水线：
 
    ~~~bash
-   leap-cli --json gitlab mr pipelines "<project>" <iid>
+   engineer-cli --json gitlab mr pipelines "<project>" <iid>
    ~~~
 
 4. 获取审批状态：
 
    ~~~bash
-   leap-cli --json gitlab mr approvals "<project>" <iid>
+   engineer-cli --json gitlab mr approvals "<project>" <iid>
    ~~~
 
 5. 获取评审讨论和未解决的讨论线程：
 
    ~~~bash
-   leap-cli --json gitlab mr discussions "<project>" <iid>
+   engineer-cli --json gitlab mr discussions "<project>" <iid>
    ~~~
 
 这些命令都是独立的只读查询。如果执行环境支持并发，可以同时执行。不得用直接 HTTP 请求或临时编写的 curl 命令替代这些调用。

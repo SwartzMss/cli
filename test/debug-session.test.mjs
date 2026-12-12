@@ -12,11 +12,11 @@ import {
 } from "../dist/runtime/debug/core/session-store.js";
 
 test("Analysis Session persists evidence and detects changed input files", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "leap-cli-debug-session-"));
-  const previousRoot = process.env.LEAP_CLI_DEBUG_DIR;
+  const directory = await mkdtemp(join(tmpdir(), "engineer-cli-debug-session-"));
+  const previousRoot = process.env.ENGINEER_CLI_DEBUG_DIR;
   const corePath = join(directory, "core.elf");
   const executablePath = join(directory, "application");
-  process.env.LEAP_CLI_DEBUG_DIR = directory;
+  process.env.ENGINEER_CLI_DEBUG_DIR = directory;
 
   try {
     await writeFile(corePath, "core-data");
@@ -70,8 +70,8 @@ test("Analysis Session persists evidence and detects changed input files", async
       (error) => error.code === "ANALYSIS_INPUT_CHANGED",
     );
   } finally {
-    if (previousRoot === undefined) delete process.env.LEAP_CLI_DEBUG_DIR;
-    else process.env.LEAP_CLI_DEBUG_DIR = previousRoot;
+    if (previousRoot === undefined) delete process.env.ENGINEER_CLI_DEBUG_DIR;
+    else process.env.ENGINEER_CLI_DEBUG_DIR = previousRoot;
     await rm(directory, { recursive: true, force: true });
   }
 });

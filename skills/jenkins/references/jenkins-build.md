@@ -2,14 +2,14 @@
 
 本 Reference 对应以下只读命令：
 
-- `leap-cli jenkins build get <job-full-name> <build>`
-- `leap-cli jenkins build log <job-full-name> <build> [lines]`
+- `engineer-cli jenkins build get <job-full-name> <build>`
+- `engineer-cli jenkins build log <job-full-name> <build> [lines]`
 
 ## 查询指定 Build
 
 ~~~bash
-leap-cli --json jenkins build get "team/platform/build" 123
-leap-cli --json jenkins build get "team/platform/build" lastSuccessfulBuild
+engineer-cli --json jenkins build get "team/platform/build" 123
+engineer-cli --json jenkins build get "team/platform/build" lastSuccessfulBuild
 ~~~
 
 Build 参数支持：
@@ -25,7 +25,7 @@ Build 参数支持：
 ## 查询 Console Log
 
 ~~~bash
-leap-cli --json jenkins build log "team/platform/build" 123 200
+engineer-cli --json jenkins build log "team/platform/build" 123 200
 ~~~
 
 默认返回最后 200 行，最多 2000 行。若响应包含 `truncated: true`，只能将其描述为日志尾部片段，不能声称已经检查完整日志或确认根因。

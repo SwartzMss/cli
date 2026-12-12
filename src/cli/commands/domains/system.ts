@@ -24,7 +24,7 @@ export function registerDomain(program: Command): void {
 
   const update = system
     .command("update")
-    .description("Check for and install a newer global npm version of leap-cli.");
+    .description("Check for and install a newer global npm version of engineer-cli.");
 
   setCommandMetadata(update, {
     name: "system update",

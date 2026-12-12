@@ -1,17 +1,17 @@
 ---
 name: gitlab
-description: "GitLab 平台 Skill：通过 leap-cli 使用当前已实现的 MR 只读能力，包括 MR 信息、Diff、Pipeline、审批和讨论查询；在需要代码评审或合并条件判断时，按需加载对应工作流。不得创建、批准、合并或修改 MR。"
+description: "GitLab 平台 Skill：通过 engineer-cli 使用当前已实现的 MR 只读能力，包括 MR 信息、Diff、Pipeline、审批和讨论查询；在需要代码评审或合并条件判断时，按需加载对应工作流。不得创建、批准、合并或修改 MR。"
 metadata:
   requires:
     bins:
-      - leap-cli
+      - engineer-cli
 ---
 
 # GitLab 平台 Skill
 
 ## 定位
 
-本 Skill 是 GitLab 平台能力的统一入口。它负责识别用户的 GitLab 操作意图、选择对应 Reference，并指导 Agent 组合 leap-cli 命令。
+本 Skill 是 GitLab 平台能力的统一入口。它负责识别用户的 GitLab 操作意图、选择对应 Reference，并指导 Agent 组合 engineer-cli 命令。
 
 当前 CLI 已实现 GitLab MR 的只读查询能力。Skill 不直接调用 GitLab HTTP API，也不重复实现 CLI 已有的认证、分页、响应校验和输出逻辑。
 
@@ -19,8 +19,8 @@ metadata:
 
 1. 先识别用户要完成的任务，再读取对应 Reference；不要在任务开始时一次性读取全部 Reference。
 2. 每个 Reference 只在首次进入对应操作阶段时读取一次。
-3. 执行命令前，必要时使用 `leap-cli gitlab --help` 或具体子命令的 `--help` 核对当前版本用法。
-4. 所有 GitLab API 访问都必须通过 leap-cli 完成；不得用临时 HTTP 请求或 curl 绕过 CLI。
+3. 执行命令前，必要时使用 `engineer-cli gitlab --help` 或具体子命令的 `--help` 核对当前版本用法。
+4. 所有 GitLab API 访问都必须通过 engineer-cli 完成；不得用临时 HTTP 请求或 curl 绕过 CLI。
 5. Agent 优先使用 JSON 模式，并检查统一结果中的 `status`、`data` 和 `error`。
 
 ## Reference 路由
@@ -37,8 +37,8 @@ MR 评审工作流会组合多个 MR 查询子命令。只需要单项信息时�
 - 需要 GitLab 项目 ID 或项目完整路径，例如 `group/subgroup/project`。
 - 查询 MR 时需要项目内的 MR IID。
 - CLI 从环境变量读取实例地址和访问令牌：
-  - `LEAP_CLI_GITLAB_URL`，备用变量：`GITLAB_URL`。
-  - `LEAP_CLI_GITLAB_TOKEN`，备用变量：`GITLAB_TOKEN`。
+  - `ENGINEER_CLI_GITLAB_URL`，备用变量：`GITLAB_URL`。
+  - `ENGINEER_CLI_GITLAB_TOKEN`，备用变量：`GITLAB_TOKEN`。
 - 令牌应具有 `read_api` 权限范围。
 
 如果缺少连接配置或认证信息，应停止并说明缺少的配置项，不要要求用户在对话中粘贴 Token。
@@ -53,7 +53,7 @@ MR 评审工作流会组合多个 MR 查询子命令。只需要单项信息时�
 
 ## 当前能力范围
 
-当前支持的命令以 `leap-cli gitlab --help` 为准，已实现的 MR 子命令包括：
+当前支持的命令以 `engineer-cli gitlab --help` 为准，已实现的 MR 子命令包括：
 
 - `gitlab mr get`
 - `gitlab mr diff`
