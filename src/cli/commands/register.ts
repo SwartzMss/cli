@@ -14,6 +14,10 @@ const domains = {
     description: "Inspect Jenkins jobs and build results.",
     load: () => import("./domains/jenkins.js"),
   },
+  event: {
+    description: "Capture and inspect local Agent events.",
+    load: () => import("./domains/event.js"),
+  },
   skills: {
     description: "Manage bundled Agent Skills for TRAE.",
     load: () => import("./domains/skills.js"),

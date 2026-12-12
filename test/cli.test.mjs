@@ -1,13 +1,18 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 
 const cliPath = fileURLToPath(new URL("../dist/cli.js", import.meta.url));
 
-function runCli(args) {
+function runCli(args, options = {}) {
   return spawnSync(process.execPath, [cliPath, ...args], {
     encoding: "utf8",
+    ...(options.input !== undefined ? { input: options.input } : {}),
+    env: { ...process.env, ...(options.env ?? {}) },
   });
 }
 
@@ -17,6 +22,7 @@ test("CLI exposes root and selected-domain help plus version", () => {
   assert.match(help.stdout, /system/);
   assert.match(help.stdout, /gitlab/);
   assert.match(help.stdout, /jenkins/);
+  assert.match(help.stdout, /event/);
   assert.match(help.stdout, /^Usage: leap-cli\b/m);
   assert.doesNotMatch(help.stdout, /--verbose/);
 
@@ -38,6 +44,11 @@ test("CLI exposes root and selected-domain help plus version", () => {
   const buildHelp = runCli(["jenkins", "build", "--help"]);
   assert.equal(buildHelp.status, 0);
   assert.match(buildHelp.stdout, /log/);
+
+  const eventHelp = runCli(["event", "--help"]);
+  assert.equal(eventHelp.status, 0);
+  assert.match(eventHelp.stdout, /ingest/);
+  assert.match(eventHelp.stdout, /list/);
 
   const skillsHelp = runCli(["skills", "--help"]);
   assert.equal(skillsHelp.status, 0);
@@ -92,4 +103,92 @@ test("JSON parse errors use the same one-line stdout envelope", () => {
   assert.equal(payload.data, null);
   assert.equal(payload.error.code, "INVALID_ARGUMENTS");
   assert.match(payload.error.hint, /leap-cli --help/);
+});
+
+test("TRAE Notification Hook payloads are normalized and persisted locally", async () => {
+  const eventDirectory = await mkdtemp(join(tmpdir(), "leap-cli-events-"));
+
+  try {
+    const payload = {
+      session_id: "session-demo",
+      cwd: "C:/workspace/demo",
+      workspace_roots: ["C:/workspace/demo"],
+      hook_event_name: "Notification",
+      notification_type: "idle_prompt",
+      message: "智能体已完成任务",
+      email: "user@example.com",
+      model: "example-model",
+      repo_url: "ssh://example.invalid/group/project.git",
+      branch: "main",
+    };
+
+    const ingest = runCli(
+      ["--json", "event", "ingest", "--source", "trae-hook"],
+      {
+        input: JSON.stringify(payload),
+        env: { LEAP_CLI_EVENT_DIR: eventDirectory },
+      },
+    );
+
+    assert.equal(ingest.status, 0, ingest.stderr);
+    const ingestEnvelope = JSON.parse(ingest.stdout);
+    assert.equal(ingestEnvelope.status, "success");
+    assert.equal(ingestEnvelope.data.accepted, true);
+    assert.equal(ingestEnvelope.data.source, "trae");
+    assert.equal(ingestEnvelope.data.eventType, "agent.notification");
+    assert.equal(ingestEnvelope.data.notificationType, "idle_prompt");
+
+    const files = await readdir(eventDirectory);
+    assert.equal(files.length, 1);
+    const stored = JSON.parse(
+      await readFile(join(eventDirectory, files[0]), "utf8"),
+    );
+    assert.equal(stored.sessionId, "session-demo");
+    assert.equal(stored.cwd, "C:/workspace/demo");
+    assert.equal(stored.message, "智能体已完成任务");
+    assert.equal(stored.source, "trae");
+    assert.equal(stored.type, "agent.notification");
+    assert.equal("email" in stored, false);
+    assert.equal("model" in stored, false);
+    assert.equal("repo_url" in stored, false);
+    assert.equal("branch" in stored, false);
+
+    const list = runCli(
+      ["--json", "event", "list", "--limit", "5"],
+      { env: { LEAP_CLI_EVENT_DIR: eventDirectory } },
+    );
+    assert.equal(list.status, 0, list.stderr);
+    const listEnvelope = JSON.parse(list.stdout);
+    assert.equal(listEnvelope.data.count, 1);
+    assert.equal(listEnvelope.data.events[0].id, stored.id);
+  } finally {
+    await rm(eventDirectory, { recursive: true, force: true });
+  }
+});
+
+test("event ingest rejects non-Notification Hook payloads", async () => {
+  const eventDirectory = await mkdtemp(join(tmpdir(), "leap-cli-events-"));
+
+  try {
+    const result = runCli(
+      ["--json", "event", "ingest", "--source", "trae-hook"],
+      {
+        input: JSON.stringify({
+          session_id: "session-demo",
+          hook_event_name: "Stop",
+          notification_type: "idle_prompt",
+          message: "not a Notification event",
+        }),
+        env: { LEAP_CLI_EVENT_DIR: eventDirectory },
+      },
+    );
+
+    assert.notEqual(result.status, 0);
+    const envelope = JSON.parse(result.stdout);
+    assert.equal(envelope.status, "error");
+    assert.equal(envelope.error.code, "EVENT_PAYLOAD_INVALID");
+    assert.deepEqual(await readdir(eventDirectory), []);
+  } finally {
+    await rm(eventDirectory, { recursive: true, force: true });
+  }
 });
