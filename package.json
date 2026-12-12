@@ -25,11 +25,10 @@
     "engineer-cli": "dist/cli.js"
   },
   "files": [
-    "dist",
-    "skills",
-    "skill-template",
-    "docs",
-    "README.md"
+    "dist/**/*.js",
+    "skills/engineer-cli",
+    "skills/gitlab",
+    "skills/jenkins"
   ],
   "engines": {
     "node": ">=18.19.0"

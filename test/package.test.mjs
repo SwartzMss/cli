@@ -23,8 +23,12 @@ test("npm manifest declares public registry publishing and the MIT license", asy
   });
 });
 
-test("npm package includes the CLI output and bundled Skills", () => {
-  assert.ok(packageInfo.files.includes("dist"));
-  assert.ok(packageInfo.files.includes("skills"));
+test("npm package publishes the CLI runtime and the three bundled Skills", () => {
+  assert.deepEqual(packageInfo.files, [
+    "dist/**/*.js",
+    "skills/engineer-cli",
+    "skills/gitlab",
+    "skills/jenkins",
+  ]);
   assert.equal(packageInfo.scripts.postinstall, undefined);
 });

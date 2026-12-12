@@ -98,7 +98,7 @@ CLI 与 Skill 分工明确：CLI 提供确定的命令能力，Skill 指导 Agen
 
 三个 Skill 是独立的同级入口，不是 CLI 的子命令，也不是互相嵌套的 Skill。`gitlab` 和 `jenkins` 分别代表平台能力；具体子命令和跨命令工作流放在各自的 `references/` 中，由平台 Skill 按任务渐进加载。基础 `engineer-cli` Skill 只负责工具通用使用方式。
 
-Skill 文件随 npm 包中的 `skills/` 目录分发。当前第一阶段适配 TRAE，安装 CLI 后通过 `engineer-cli skills install` 将 Skill 部署到 TRAE 的技能目录。
+`engineer-cli`、`gitlab` 和 `jenkins` 三个 Skill 随 npm 包分发。安装 CLI 后，可用 `engineer-cli skills install <名称>` 将其中一个部署到 TRAE。
 
 ### TRAE Skill 安装与管理
 
@@ -135,7 +135,7 @@ engineer-cli --yes skills uninstall --all
 说明：
 
 - `skills install`、`skills update` 和 `skills uninstall` 默认只预览；必须在命令域前添加全局参数 `--yes` 才会执行文件变更，`--dry-run` 始终优先。
-- 默认作用域为 `global`；`--scope project` 使用指定的 `--workspace`，未指定时使用当前工作目录。
+- 默认作用域为 `global`。`--scope project` 用 `--workspace` 指定安装目标所在的项目，未指定时使用当前工作目录。Skill 来源固定为当前 npm 包。
 - 安装时不会覆盖已有的同名目录。只有包含 engineer-cli 管理标记的 Skill 才能由 `update` 或 `uninstall` 修改或删除。
 - `update` 会替换对应的 engineer-cli 管理目录内容；请勿在已安装目录内维护需要保留的本地修改。
 - npm 安装不会自动修改 TRAE 配置目录，Skill 部署由用户显式执行上述命令。
@@ -312,7 +312,7 @@ test/                           自动化测试
 docs/                           架构与调用链说明
 ```
 
-详细分层、懒加载边界、输出契约和写操作安全策略见 [架构说明](docs/architecture.md)。
+详细分层、懒加载边界、输出契约和写操作安全策略见 [架构说明](https://github.com/SwartzMss/engineer-cli/blob/main/docs/architecture.md)。
 
 ## 当前实现边界
 
