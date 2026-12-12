@@ -19,7 +19,7 @@ function runCli(args, debugDirectory) {
     encoding: "utf8",
     env: {
       ...process.env,
-      LEAP_CLI_DEBUG_DIR: debugDirectory,
+      ENGINEER_CLI_DEBUG_DIR: debugDirectory,
     },
   });
 }
@@ -32,13 +32,13 @@ function jsonResult(result) {
 }
 
 test("Linux Core workflow runs against a real GDB-generated Core Dump", {
-  skip: process.env.LEAP_CLI_RUN_DEBUG_INTEGRATION !== "1" ||
+  skip: process.env.ENGINEER_CLI_RUN_DEBUG_INTEGRATION !== "1" ||
     process.platform !== "linux" ||
     !commandAvailable("gdb") ||
     !commandAvailable("gcc") ||
     !commandAvailable("readelf"),
 }, async () => {
-  const directory = await mkdtemp(join(tmpdir(), "leap-cli-core-integration-"));
+  const directory = await mkdtemp(join(tmpdir(), "engineer-cli-core-integration-"));
   const source = join(directory, "crash.c");
   const executable = join(directory, "crash-app");
   const core = join(directory, "core.dump");

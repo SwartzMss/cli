@@ -34,7 +34,7 @@ export async function readStdinJson(): Promise<unknown> {
       "EVENT_INPUT_REQUIRED",
       "No Hook payload was received on stdin.",
       {
-        hint: "Configure TRAE Notification Hook to pass its JSON payload to leap-cli event ingest.",
+        hint: "Configure TRAE Notification Hook to pass its JSON payload to engineer-cli event ingest.",
         exitCode: 2,
       },
     );

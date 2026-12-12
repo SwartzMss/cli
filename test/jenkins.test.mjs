@@ -43,9 +43,9 @@ async function withServer(handler, run) {
 
 function jenkinsEnv(baseUrl) {
   return {
-    LEAP_CLI_JENKINS_URL: baseUrl,
-    LEAP_CLI_JENKINS_USER: "build-reader",
-    LEAP_CLI_JENKINS_TOKEN: "test-api-token",
+    ENGINEER_CLI_JENKINS_URL: baseUrl,
+    ENGINEER_CLI_JENKINS_USER: "build-reader",
+    ENGINEER_CLI_JENKINS_TOKEN: "test-api-token",
     JENKINS_URL: "",
     JENKINS_USER: "",
     JENKINS_API_TOKEN: "",
@@ -224,9 +224,9 @@ test("Jenkins configuration errors identify missing connection fields", async ()
   const result = await runCli(
     ["--json", "jenkins", "job", "get", "platform/compile"],
     {
-      LEAP_CLI_JENKINS_URL: "",
-      LEAP_CLI_JENKINS_USER: "",
-      LEAP_CLI_JENKINS_TOKEN: "",
+      ENGINEER_CLI_JENKINS_URL: "",
+      ENGINEER_CLI_JENKINS_USER: "",
+      ENGINEER_CLI_JENKINS_TOKEN: "",
       JENKINS_URL: "",
       JENKINS_USER: "",
       JENKINS_API_TOKEN: "",

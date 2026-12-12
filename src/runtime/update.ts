@@ -6,7 +6,7 @@ import { z } from "zod";
 import { CliError } from "../utils/errors.js";
 import { runCommand } from "../utils/process/run-command.js";
 
-const packageName = "leap-cli";
+const packageName = "engineer-cli";
 const packageDir = fileURLToPath(new URL("../..", import.meta.url));
 const stableVersion = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 const releaseNotesSchema = z.object({
@@ -71,8 +71,8 @@ export async function prepareUpdate(timeoutMs: number) {
   const matchesInstall = entry?.isDirectory() &&
     await realpath(target).catch(() => undefined) === await realpath(packageDir);
   if (!matchesInstall) {
-    throw new CliError("UPDATE_UNSUPPORTED_INSTALL", "This copy of leap-cli is outside npm's active global installation.", {
-      hint: "Run the globally installed leap-cli with the matching Node.js and npm prefix.",
+    throw new CliError("UPDATE_UNSUPPORTED_INSTALL", "This copy of engineer-cli is outside npm's active global installation.", {
+      hint: "Run the globally installed engineer-cli with the matching Node.js and npm prefix.",
     });
   }
 
@@ -88,7 +88,7 @@ export async function prepareUpdate(timeoutMs: number) {
 
   const currentVersion = await installedVersion(target);
   const published = await npm([
-    "view", `${packageName}@latest`, "version", "leapReleaseNotes", "--json", "--global",
+    "view", `${packageName}@latest`, "version", "engineerReleaseNotes", "--json", "--global",
     "--prefer-online", `--registry=${registry}`,
   ], "UPDATE_CHECK_FAILED", registryHint);
   let metadata: unknown;
@@ -100,13 +100,13 @@ export async function prepareUpdate(timeoutMs: number) {
   // npm may return the version as a scalar when the optional field is absent.
   const fields = metadata !== null && typeof metadata === "object" && !Array.isArray(metadata)
     ? metadata as Record<string, unknown>
-    : { version: metadata, leapReleaseNotes: undefined };
+    : { version: metadata, engineerReleaseNotes: undefined };
   const latestVersion = fields.version;
   if (typeof latestVersion !== "string") {
     throw new CliError("UPDATE_INVALID_VERSION", "npm returned invalid version metadata.", { hint: registryHint });
   }
   const updateAvailable = isNewer(latestVersion, currentVersion);
-  const notes = releaseNotesSchema.safeParse(fields.leapReleaseNotes);
+  const notes = releaseNotesSchema.safeParse(fields.engineerReleaseNotes);
   const plan = {
     currentVersion,
     latestVersion,
@@ -121,11 +121,11 @@ export async function prepareUpdate(timeoutMs: number) {
     async install() {
       if (!plan.updateAvailable) return { ...plan, updated: false };
 
-      const lockPath = join(root, ".leap-cli-update.lock");
+      const lockPath = join(root, ".engineer-cli-update.lock");
       const lock = await open(lockPath, "wx").catch((error: NodeJS.ErrnoException) => {
         if (error.code === "EEXIST") {
-          throw new CliError("UPDATE_IN_PROGRESS", "Another leap-cli update holds the install lock.", {
-            hint: "Retry after the update finishes. If it was interrupted, remove the stale .leap-cli-update.lock file from npm's global node_modules directory.",
+          throw new CliError("UPDATE_IN_PROGRESS", "Another engineer-cli update holds the install lock.", {
+            hint: "Retry after the update finishes. If it was interrupted, remove the stale .engineer-cli-update.lock file from npm's global node_modules directory.",
           });
         }
         throw new CliError("UPDATE_INSTALL_FAILED", "Could not create the npm update lock.", { hint: installHint });

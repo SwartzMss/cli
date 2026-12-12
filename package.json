@@ -1,10 +1,10 @@
 {
-  "name": "leap-cli",
+  "name": "engineer-cli",
   "version": "0.1.0",
   "description": "A lightweight, agent-friendly developer CLI.",
   "type": "module",
   "bin": {
-    "leap-cli": "./dist/cli.js"
+    "engineer-cli": "./dist/cli.js"
   },
   "files": [
     "dist",

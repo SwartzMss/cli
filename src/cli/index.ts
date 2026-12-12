@@ -124,7 +124,7 @@ export async function runCli(
     assertSupportedRuntime();
 
     program
-      .name("leap-cli")
+      .name("engineer-cli")
       .description(packageInfo.description ?? "Developer CLI")
       .version(packageInfo.version);
     registerGlobalOptions(program);

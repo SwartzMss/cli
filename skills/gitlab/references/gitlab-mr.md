@@ -1,11 +1,11 @@
 # GitLab MR 查询命令
 
-本 Reference 覆盖当前已实现的 GitLab MR 只读子命令。所有请求必须通过 leap-cli 执行。
+本 Reference 覆盖当前已实现的 GitLab MR 只读子命令。所有请求必须通过 engineer-cli 执行。
 
 ## 前置配置
 
-- `LEAP_CLI_GITLAB_URL`：GitLab 实例基础 URL；备用变量 `GITLAB_URL`。
-- `LEAP_CLI_GITLAB_TOKEN`：访问令牌；备用变量 `GITLAB_TOKEN`。
+- `ENGINEER_CLI_GITLAB_URL`：GitLab 实例基础 URL；备用变量 `GITLAB_URL`。
+- `ENGINEER_CLI_GITLAB_TOKEN`：访问令牌；备用变量 `GITLAB_TOKEN`。
 - 令牌应具有 `read_api` scope。不要将 Token 放入命令参数、日志、输出或对话内容。
 
 需要确定 GitLab 项目 ID 或项目完整路径（例如 `group/subgroup/project`），以及项目内的 MR IID。如果用户提供 MR URL，从 `/-/merge_requests/` 之前提取项目路径，从其后提取数字 IID，并保留多层嵌套 Group 路径。
@@ -23,11 +23,11 @@
 ## 命令示例
 
 ~~~bash
-leap-cli --json gitlab mr get "group/subgroup/project" 123
-leap-cli --json gitlab mr diff "group/subgroup/project" 123
-leap-cli --json gitlab mr pipelines "group/subgroup/project" 123
-leap-cli --json gitlab mr approvals "group/subgroup/project" 123
-leap-cli --json gitlab mr discussions "group/subgroup/project" 123
+engineer-cli --json gitlab mr get "group/subgroup/project" 123
+engineer-cli --json gitlab mr diff "group/subgroup/project" 123
+engineer-cli --json gitlab mr pipelines "group/subgroup/project" 123
+engineer-cli --json gitlab mr approvals "group/subgroup/project" 123
+engineer-cli --json gitlab mr discussions "group/subgroup/project" 123
 ~~~
 
 全局参数必须放在第一个命令域之前。项目参数可以使用 GitLab Project ID 或完整路径；MR IID 是项目内的数字编号，不是全局 MR ID。

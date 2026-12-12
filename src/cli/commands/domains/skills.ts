@@ -58,9 +58,9 @@ export function registerDomain(program: Command): void {
 
   const update = skills
     .command("update")
-    .description("Update a Skill previously installed by leap-cli.")
+    .description("Update a Skill previously installed by engineer-cli.")
     .argument("[name]", "Skill name; use --all to update every managed Skill.")
-    .option("--all", "Update all leap-cli-managed Skills.")
+    .option("--all", "Update all engineer-cli-managed Skills.")
     .option("--scope <scope>", "Installation scope: global or project.", "global")
     .option("--workspace <path>", "Project workspace (project scope only).");
 
@@ -79,9 +79,9 @@ export function registerDomain(program: Command): void {
 
   const uninstall = skills
     .command("uninstall")
-    .description("Remove a Skill previously installed by leap-cli.")
+    .description("Remove a Skill previously installed by engineer-cli.")
     .argument("[name]", "Skill name; use --all to remove every managed Skill.")
-    .option("--all", "Remove all leap-cli-managed Skills.")
+    .option("--all", "Remove all engineer-cli-managed Skills.")
     .option("--scope <scope>", "Installation scope: global or project.", "global")
     .option("--workspace <path>", "Project workspace (project scope only).");
 

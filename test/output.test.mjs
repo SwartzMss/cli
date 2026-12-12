@@ -15,7 +15,7 @@ const context = createCliContext({ json: true }, "system status");
 
 test("JSON result is a single compact line with the standard envelope", () => {
   const envelope = createSuccessEnvelope(
-    { application: "leap-cli" },
+    { application: "engineer-cli" },
     context,
   );
   const output = formatJsonEnvelope(envelope);
@@ -23,7 +23,7 @@ test("JSON result is a single compact line with the standard envelope", () => {
   assert.equal(output.includes("\n"), false);
   assert.deepEqual(JSON.parse(output), {
     status: "success",
-    data: { application: "leap-cli" },
+    data: { application: "engineer-cli" },
     error: null,
     context: {
       requestId: context.requestId,
@@ -47,7 +47,7 @@ test("preview results use the same envelope and a distinct status", () => {
 test("errors include stable code, repair hint, and authentication command", () => {
   const error = new CliError("AUTH_REQUIRED", "Authentication is required.", {
     hint: "Sign in and retry.",
-    authCommand: "leap-cli auth login",
+    authCommand: "engineer-cli auth login",
     retryable: false,
   });
   const envelope = createErrorEnvelope(error, context);
@@ -56,15 +56,15 @@ test("errors include stable code, repair hint, and authentication command", () =
     code: "AUTH_REQUIRED",
     message: "Authentication is required.",
     hint: "Sign in and retry.",
-    authCommand: "leap-cli auth login",
+    authCommand: "engineer-cli auth login",
     retryable: false,
   });
-  assert.match(formatTextError(envelope.error), /leap-cli auth login/);
+  assert.match(formatTextError(envelope.error), /engineer-cli auth login/);
 });
 
 test("text presenter renders a readable summary", () => {
   assert.equal(
-    formatTextSuccess({ application: "leap-cli", version: "0.1.0" }),
-    "Success\napplication: leap-cli\nversion: 0.1.0",
+    formatTextSuccess({ application: "engineer-cli", version: "0.1.0" }),
+    "Success\napplication: engineer-cli\nversion: 0.1.0",
   );
 });

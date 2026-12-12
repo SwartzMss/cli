@@ -1,17 +1,17 @@
 ---
 name: jenkins
-description: "Jenkins 平台 Skill：通过 leap-cli 查询 Job、Build、近期构建和 Console Log，并按需加载构建诊断工作流。当前能力为只读，不得触发、停止、重试或修改 Jenkins Job / Build。"
+description: "Jenkins 平台 Skill：通过 engineer-cli 查询 Job、Build、近期构建和 Console Log，并按需加载构建诊断工作流。当前能力为只读，不得触发、停止、重试或修改 Jenkins Job / Build。"
 metadata:
   requires:
     bins:
-      - leap-cli
+      - engineer-cli
 ---
 
 # Jenkins 平台 Skill
 
 ## 定位
 
-本 Skill 是 Jenkins 平台能力的统一入口。它负责识别用户的 Jenkins 操作意图、选择对应 Reference，并指导 Agent 组合 leap-cli 命令。
+本 Skill 是 Jenkins 平台能力的统一入口。它负责识别用户的 Jenkins 操作意图、选择对应 Reference，并指导 Agent 组合 engineer-cli 命令。
 
 当前 CLI 已实现 Jenkins Job / Build 的只读查询能力。Skill 不直接调用 Jenkins HTTP API，也不重复实现 CLI 已有的认证、请求、响应校验和输出逻辑。
 
@@ -19,8 +19,8 @@ metadata:
 
 1. 先识别用户要完成的任务，再读取对应 Reference；不要在任务开始时一次性读取全部 Reference。
 2. 每个 Reference 只在首次进入对应操作阶段时读取一次。
-3. 执行命令前，必要时使用 `leap-cli jenkins --help` 或具体子命令的 `--help` 核对当前版本用法。
-4. 所有 Jenkins API 访问都必须通过 leap-cli 完成；不得用临时 HTTP 请求或 curl 绕过 CLI。
+3. 执行命令前，必要时使用 `engineer-cli jenkins --help` 或具体子命令的 `--help` 核对当前版本用法。
+4. 所有 Jenkins API 访问都必须通过 engineer-cli 完成；不得用临时 HTTP 请求或 curl 绕过 CLI。
 5. Agent 优先使用 JSON 模式，并检查统一结果中的 `status`、`data` 和 `error`。
 
 ## Reference 路由
@@ -37,9 +37,9 @@ metadata:
 
 CLI 从环境变量读取 Jenkins 实例地址、用户名和 API Token：
 
-- `LEAP_CLI_JENKINS_URL`，备用变量：`JENKINS_URL`。
-- `LEAP_CLI_JENKINS_USER`，备用变量：`JENKINS_USER`。
-- `LEAP_CLI_JENKINS_TOKEN`，备用变量：`JENKINS_API_TOKEN`、`JENKINS_TOKEN`。
+- `ENGINEER_CLI_JENKINS_URL`，备用变量：`JENKINS_URL`。
+- `ENGINEER_CLI_JENKINS_USER`，备用变量：`JENKINS_USER`。
+- `ENGINEER_CLI_JENKINS_TOKEN`，备用变量：`JENKINS_API_TOKEN`、`JENKINS_TOKEN`。
 
 Jenkins URL 可以包含反向代理上下文路径。认证使用用户名和 API Token 的 HTTP Basic Authentication。建议使用仅具备目标 Job 查看权限的专用账号。
 
@@ -55,7 +55,7 @@ Jenkins URL 可以包含反向代理上下文路径。认证使用用户名和 A
 
 ## 当前能力范围
 
-当前支持的命令以 `leap-cli jenkins --help` 为准，已实现的子命令包括：
+当前支持的命令以 `engineer-cli jenkins --help` 为准，已实现的子命令包括：
 
 - `jenkins job get`
 - `jenkins job builds`

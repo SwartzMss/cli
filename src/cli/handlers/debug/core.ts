@@ -179,7 +179,7 @@ async function writeExternalExport(pathValue: string, content: string): Promise<
         "EXPORT_ALREADY_EXISTS",
         "The requested export file already exists.",
         {
-          hint: "Choose a different output path; leap-cli does not overwrite an existing export.",
+          hint: "Choose a different output path; engineer-cli does not overwrite an existing export.",
           details: { path },
           exitCode: 2,
         },

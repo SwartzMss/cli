@@ -22,7 +22,7 @@ skills/
 
 ## 命名规则
 
-- 使用小写 kebab-case。平台型 Skill 使用平台名，例如 `gitlab`、`jenkins`；工具入口 Skill 使用工具名，例如 `leap-cli`。
+- 使用小写 kebab-case。平台型 Skill 使用平台名，例如 `gitlab`、`jenkins`；工具入口 Skill 使用工具名，例如 `engineer-cli`。
 - 平台型 Skill 的目录名表达平台，具体命令和工作流放入其 `references/`，例如 `jenkins/references/jenkins-build.md`。
 - 任务型 Skill 仅在能力跨平台或确实需要独立触发、独立安装时单独建立；不要为平台内每个子命令都创建一个顶层 Skill。
 - 不使用 `shared`、`common`、`example`、`misc` 等无法说明职责的名称。
@@ -34,11 +34,11 @@ skills/
 - Skill 指导 Agent 何时、为何以及如何组合 CLI 命令。
 - Reference 承载条件触发的详细知识。
 - Skill 脚本只补充 CLI 尚未提供、且确实需要脚本完成的辅助处理；不要复制一份 CLI 已有的命令实现。
-- `leap-cli` 是工具级入口 Skill，负责 CLI 定位、命令发现和通用调用约定；它不是承载跨 Skill 公共规则的 `common/shared` Skill，也不负责具体业务工作流。
+- `engineer-cli` 是工具级入口 Skill，负责 CLI 定位、命令发现和通用调用约定；它不是承载跨 Skill 公共规则的 `common/shared` Skill，也不负责具体业务工作流。
 
 ## Agent 调用约定
 
-- Skill 调用 CLI 时优先使用 `leap-cli --json <domain> <action>`。
+- Skill 调用 CLI 时优先使用 `engineer-cli --json <domain> <action>`。
 - 全局参数必须放在第一个命令域之前。
 - Agent 应读取结构化 Envelope 的 `status`、`data` 和 `error.code`。
 - 遇到错误时优先遵循 `error.hint` 和 `error.authCommand`，不要通过解析错误文本猜测恢复步骤。
@@ -56,27 +56,27 @@ Skill 应通过相对路径引用自身的 references、scripts 和 assets，不
 CLI 安装后，使用以下命令部署随 npm 包分发的 Skill：
 
 ```bash
-leap-cli skills list
-leap-cli skills install --all
-leap-cli --yes skills install --all
-leap-cli --yes skills install gitlab
-leap-cli --yes skills install --all --scope project --workspace .
-leap-cli --yes skills update --all
-leap-cli --yes skills uninstall --all
+engineer-cli skills list
+engineer-cli skills install --all
+engineer-cli --yes skills install --all
+engineer-cli --yes skills install gitlab
+engineer-cli --yes skills install --all --scope project --workspace .
+engineer-cli --yes skills update --all
+engineer-cli --yes skills uninstall --all
 ```
 
-安装、更新和卸载默认只预览；必须在 `skills` 命令域前添加全局 `--yes` 才会修改文件。安装不会覆盖未由 leap-cli 管理的同名目录；更新和卸载也只处理带有合法 `.leap-cli-managed.json` 标记的 Skill。更新会替换已管理目录的内容。
+安装、更新和卸载默认只预览；必须在 `skills` 命令域前添加全局 `--yes` 才会修改文件。安装不会覆盖未由 engineer-cli 管理的同名目录；更新和卸载也只处理带有合法 `.engineer-cli-managed.json` 标记的 Skill。更新会替换已管理目录的内容。
 
 npm 安装不会自动修改 TRAE 用户目录。Skill 文件由 CLI 从当前 npm 包内的 `skills/` 目录复制，不需要访问外网。
 
 ## 当前 Skills
 
-### leap-cli
+### engineer-cli
 
-- 目录：`skills/leap-cli/`
+- 目录：`skills/engineer-cli/`
 - 用途：说明 CLI 定位、命令发现、全局参数、JSON 输出和通用调用边界。
 - 边界：不承载具体平台操作流程；GitLab 和 Jenkins 任务分别交给对应平台 Skill。
-- Reference：`references/trae-notification-hook.md` 说明如何将 TRAE Notification Hook 接入本地 `leap-cli event ingest`。
+- Reference：`references/trae-notification-hook.md` 说明如何将 TRAE Notification Hook 接入本地 `engineer-cli event ingest`。
 
 ### gitlab
 

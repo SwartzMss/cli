@@ -12,7 +12,7 @@ const exec = promisify(execFile);
 const repo = fileURLToPath(new URL("../", import.meta.url));
 
 test("system update uses npm's active global installation and internal registry", async (t) => {
-  const dir = await mkdtemp(join(tmpdir(), "leap-update-"));
+  const dir = await mkdtemp(join(tmpdir(), "engineer-update-"));
   const prefix = join(dir, "global");
   const fixture = join(dir, "fixture");
   const npmrc = join(dir, "npmrc");
@@ -37,7 +37,7 @@ test("system update uses npm's active global installation and internal registry"
     ? exec(process.execPath, [npmEntry, ...args], { cwd, env })
     : exec("npm", args, { cwd, env });
   const { stdout: root } = await npm(["root", "--global"], dir);
-  const installed = join(root.trim(), "leap-cli");
+  const installed = join(root.trim(), "engineer-cli");
   await mkdir(installed, { recursive: true });
   await cp(join(repo, "dist"), join(installed, "dist"), { recursive: true });
   // The fixture sits outside the repository so Node must resolve its dependencies here.
@@ -52,22 +52,22 @@ test("system update uses npm's active global installation and internal registry"
     changes: ["Show the release reason", "List changes in JSON"],
   };
   const manifest = {
-    name: "leap-cli",
+    name: "engineer-cli",
     version: nextVersion,
-    bin: { "leap-cli": "bin.js" },
-    leapReleaseNotes: { version: nextVersion, ...releaseNotes },
+    bin: { "engineer-cli": "bin.js" },
+    engineerReleaseNotes: { version: nextVersion, ...releaseNotes },
   };
   await writeFile(join(fixture, "package.json"), JSON.stringify(manifest));
   await writeFile(join(fixture, "bin.js"), `#!/usr/bin/env node\nconsole.log(${JSON.stringify(nextVersion)});\n`);
   await npm(["pack", "--ignore-scripts"], fixture);
-  const tarball = await readFile(join(fixture, `leap-cli-${nextVersion}.tgz`));
+  const tarball = await readFile(join(fixture, `engineer-cli-${nextVersion}.tgz`));
 
   let registry;
   let latest = currentVersion;
   let publishedNotes;
   let downloads = 0;
   const server = createServer((request, response) => {
-    if (request.url === "/leap-cli") {
+    if (request.url === "/engineer-cli") {
       response.setHeader("Content-Type", "application/json");
       response.end(JSON.stringify({
         name: manifest.name,
@@ -76,7 +76,7 @@ test("system update uses npm's active global installation and internal registry"
           [currentVersion]: { name: manifest.name, version: currentVersion },
           [nextVersion]: {
             ...manifest,
-            leapReleaseNotes: publishedNotes,
+            engineerReleaseNotes: publishedNotes,
             dist: { tarball: `${registry}/release.tgz` },
           },
         },
@@ -123,7 +123,7 @@ test("system update uses npm's active global installation and internal registry"
   assert.equal(stale.status, "preview");
   assert.equal(stale.data.releaseNotes, undefined);
 
-  publishedNotes = manifest.leapReleaseNotes;
+  publishedNotes = manifest.engineerReleaseNotes;
   const withNotes = await update(entry, []);
   assert.deepEqual(withNotes.data.releaseNotes, releaseNotes);
   const { stdout: textPreview } = await exec(process.execPath, [entry, "system", "update"], {

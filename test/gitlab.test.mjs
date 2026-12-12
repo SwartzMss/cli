@@ -43,8 +43,8 @@ async function withServer(handler, run) {
 
 function gitLabEnv(baseUrl) {
   return {
-    LEAP_CLI_GITLAB_URL: baseUrl,
-    LEAP_CLI_GITLAB_TOKEN: "test-token",
+    ENGINEER_CLI_GITLAB_URL: baseUrl,
+    ENGINEER_CLI_GITLAB_TOKEN: "test-token",
     GITLAB_URL: "",
     GITLAB_TOKEN: "",
   };
@@ -246,8 +246,8 @@ test("GitLab commands fail with an actionable error when configuration is missin
   const result = await runCli(
     ["--json", "gitlab", "mr", "get", "group/project", "17"],
     {
-      LEAP_CLI_GITLAB_URL: "",
-      LEAP_CLI_GITLAB_TOKEN: "",
+      ENGINEER_CLI_GITLAB_URL: "",
+      ENGINEER_CLI_GITLAB_TOKEN: "",
       GITLAB_URL: "",
       GITLAB_TOKEN: "",
     },
