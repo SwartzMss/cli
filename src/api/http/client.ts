@@ -17,6 +17,7 @@ export interface JsonResponse<T> {
   readonly data: T;
   readonly headers: Headers;
   readonly status: number;
+  readonly url: string;
 }
 
 function delay(milliseconds: number): Promise<void> {
@@ -42,10 +43,11 @@ function normalizeNetworkError(error: unknown): CliError {
   );
 }
 
-async function requestResponse(
+async function requestResponse<T>(
   url: string,
-  options: HttpRequestOptions = {},
-): Promise<Response> {
+  options: HttpRequestOptions,
+  readBody: (response: Response) => Promise<T>,
+): Promise<T> {
   const {
     timeoutMs,
     retries,
@@ -117,7 +119,7 @@ async function requestResponse(
         );
       }
 
-      return response;
+      return await readBody(response);
     } catch (error) {
       const normalized =
         error instanceof CliError ? error : normalizeNetworkError(error);
@@ -136,20 +138,11 @@ async function requestResponse(
   }
 }
 
-export async function requestJsonWithMetadata<T>(
-  url: string,
-  schema: z.ZodType<T>,
-  options: HttpRequestOptions = {},
-): Promise<JsonResponse<T>> {
-  const response = await requestResponse(url, options);
-
-  let payload: unknown;
+async function readJson(response: Response): Promise<unknown> {
   try {
-    payload = await response.json();
+    return await response.json();
   } catch (error) {
-    if (!(error instanceof SyntaxError)) {
-      throw normalizeNetworkError(error);
-    }
+    if (!(error instanceof SyntaxError)) throw error;
     throw new CliError(
       "API_RESPONSE_INVALID_JSON",
       "The API response was not valid JSON.",
@@ -159,6 +152,17 @@ export async function requestJsonWithMetadata<T>(
       },
     );
   }
+}
+
+export async function requestJsonWithMetadata<T>(
+  url: string,
+  schema: z.ZodType<T>,
+  options: HttpRequestOptions = {},
+): Promise<JsonResponse<T>> {
+  const { response, payload } = await requestResponse(url, options, async (response) => ({
+    response,
+    payload: await readJson(response),
+  }));
 
   const parsed = schema.safeParse(payload);
   if (!parsed.success) {
@@ -180,6 +184,7 @@ export async function requestJsonWithMetadata<T>(
     data: parsed.data,
     headers: response.headers,
     status: response.status,
+    url: response.url,
   };
 }
 
@@ -196,10 +201,5 @@ export async function requestText(
   url: string,
   options: HttpRequestOptions = {},
 ): Promise<string> {
-  const response = await requestResponse(url, options);
-  try {
-    return await response.text();
-  } catch (error) {
-    throw normalizeNetworkError(error);
-  }
+  return requestResponse(url, options, (response) => response.text());
 }

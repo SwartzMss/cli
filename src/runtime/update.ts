@@ -65,11 +65,14 @@ export async function prepareUpdate(timeoutMs: number) {
   const target = join(root, packageName);
 
   const entry = isAbsolute(root) ? await lstat(target).catch(() => undefined) : undefined;
-  const matchesInstall = entry?.isDirectory() &&
+  const matchesPath = entry &&
     await realpath(target).catch(() => undefined) === await realpath(packageDir);
-  if (!matchesInstall) {
+  if (!entry?.isDirectory() || !matchesPath) {
+    const sourceLink = entry?.isSymbolicLink() && matchesPath;
     throw new CliError("UPDATE_UNSUPPORTED_INSTALL", "This copy of engineer-cli is outside npm's active global installation.", {
-      hint: "Run the globally installed engineer-cli with the matching Node.js and npm prefix.",
+      hint: sourceLink
+        ? "Update and rebuild the linked source checkout, or install @swartzmss/engineer-cli globally from npm to use system update."
+        : "Run a global npm package installation with the matching Node.js and npm prefix. For a source checkout, update and rebuild it directly.",
     });
   }
 

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -93,10 +93,10 @@ test("system update uses npm's active global installation and resolves the scope
   env.npm_config_registry = "https://registry.npmjs.org/";
 
   const entry = join(installed, "dist", "cli.js");
-  const update = async (filename, flags) => {
+  const update = async (filename, flags, updateEnv = env) => {
     const result = await exec(process.execPath, [filename, "--json", ...flags, "system", "update"], {
       cwd: dir,
-      env,
+      env: updateEnv,
     }).catch((error) => error);
     assert.equal(result.stdout.trim().split("\n").length, 1, result.stderr);
     return JSON.parse(result.stdout);
@@ -104,6 +104,16 @@ test("system update uses npm's active global installation and resolves the scope
 
   const source = await update(join(repo, "dist", "cli.js"), ["--yes"]);
   assert.equal(source.error.code, "UPDATE_UNSUPPORTED_INSTALL");
+
+  const linkedPrefix = join(dir, "linked-global");
+  const { stdout: linkedRoot } = await npm(["root", "--global", "--prefix", linkedPrefix], dir);
+  const linkedPackage = join(linkedRoot.trim(), packageName);
+  await mkdir(dirname(linkedPackage), { recursive: true });
+  await symlink(repo, linkedPackage, "junction");
+  const linked = await update(join(repo, "dist", "cli.js"), [], { ...env, npm_config_prefix: linkedPrefix });
+  assert.equal(linked.error.code, "UPDATE_UNSUPPORTED_INSTALL");
+  assert.match(linked.error.hint, /linked source checkout/);
+
   const current = await update(entry, ["--yes"]);
   assert.equal(current.status, "success", JSON.stringify(current.error));
   assert.deepEqual(current.data, {

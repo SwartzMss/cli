@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { CliError } from "../utils/errors.js";
 
 export type OutputMode = "json" | "text";
 
@@ -18,10 +19,13 @@ export function createCliContext(
   command: string,
 ): CliContext {
   const timeoutValue = Number(options.timeout ?? 20_000);
-  const timeoutMs =
-    Number.isFinite(timeoutValue) && timeoutValue > 0
-      ? Math.floor(timeoutValue)
-      : 20_000;
+  // Node's timers use a signed 32-bit interval.
+  if (!Number.isSafeInteger(timeoutValue) || timeoutValue < 1 || timeoutValue > 2_147_483_647) {
+    throw new CliError("INVALID_ARGUMENTS", "--timeout must be an integer from 1 to 2147483647 milliseconds.", {
+      hint: "Use --timeout with a positive integer such as 20000.",
+      exitCode: 2,
+    });
+  }
 
   return {
     requestId: randomUUID(),
@@ -29,6 +33,6 @@ export function createCliContext(
     outputMode: options.json === true ? "json" : "text",
     yes: options.yes === true,
     dryRun: options.dryRun === true,
-    timeoutMs,
+    timeoutMs: timeoutValue,
   };
 }

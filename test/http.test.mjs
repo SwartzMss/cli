@@ -2,10 +2,18 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { z } from "zod";
 
-import { requestJson } from "../dist/api/http/client.js";
+import { requestJson, requestText } from "../dist/api/http/client.js";
 import { resetHttpRuntimeConfig, configureHttpRuntime } from "../dist/api/http/runtime.js";
 
 const responseSchema = z.object({ ok: z.boolean() });
+
+function abortedBody() {
+  return new Response(new ReadableStream({
+    start(controller) {
+      controller.error(new DOMException("Response body aborted", "AbortError"));
+    },
+  }));
+}
 
 test("HTTP client validates successful JSON responses with Zod", async () => {
   const originalFetch = globalThis.fetch;
@@ -48,17 +56,53 @@ test("HTTP client reports response schema paths", async () => {
 
 test("HTTP client reports a timeout while reading the JSON response body", async () => {
   const originalFetch = globalThis.fetch;
-  globalThis.fetch = async () => new Response(new ReadableStream({
-    start(controller) {
-      controller.error(new DOMException("Response body aborted", "AbortError"));
-    },
-  }));
+  globalThis.fetch = async () => abortedBody();
 
   try {
     await assert.rejects(
-      requestJson("https://example.invalid/status", responseSchema),
+      requestJson("https://example.invalid/status", responseSchema, { retries: 0 }),
       (error) => error.code === "HTTP_TIMEOUT",
     );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("GET retries body timeouts for JSON and text responses", async () => {
+  const originalFetch = globalThis.fetch;
+  const url = "https://example.invalid/status";
+  configureHttpRuntime({ retryBaseDelayMs: 1 });
+  let attempts = 0;
+  globalThis.fetch = async () => {
+    attempts++;
+    return attempts % 2 === 1 ? abortedBody() : new Response('{"ok":true}');
+  };
+
+  try {
+    assert.deepEqual(await requestJson(url, responseSchema, { retries: 1 }), { ok: true });
+    assert.equal(attempts, 2);
+    assert.equal(await requestText(url, { retries: 1 }), '{"ok":true}');
+    assert.equal(attempts, 4);
+  } finally {
+    globalThis.fetch = originalFetch;
+    resetHttpRuntimeConfig();
+  }
+});
+
+test("POST does not retry a response body timeout", async () => {
+  const originalFetch = globalThis.fetch;
+  let attempts = 0;
+  globalThis.fetch = async () => {
+    attempts++;
+    return abortedBody();
+  };
+
+  try {
+    await assert.rejects(
+      requestJson("https://example.invalid/write", responseSchema, { method: "POST", retries: 1 }),
+      (error) => error.code === "HTTP_TIMEOUT",
+    );
+    assert.equal(attempts, 1);
   } finally {
     globalThis.fetch = originalFetch;
   }
