@@ -1,11 +1,11 @@
 import type { Command } from "commander";
-import { attachCommandAction } from "../execute.js";
+import { attachCommandAction, attachWriteCommandAction } from "../execute.js";
 import { setCommandMetadata } from "../metadata.js";
 
 export function registerDomain(program: Command): void {
   const system = program
     .command("system")
-    .description("Inspect the local CLI runtime.");
+    .description("Inspect or update the local CLI runtime.");
 
   const status = system
     .command("status")
@@ -20,5 +20,20 @@ export function registerDomain(program: Command): void {
     // Load the selected handler only after this leaf command is invoked.
     const handler = await import("../../handlers/system/status.js");
     return handler.handleStatus(context);
+  });
+
+  const update = system
+    .command("update")
+    .description("Check for and install a newer global npm version of leap-cli.");
+
+  setCommandMetadata(update, {
+    name: "system update",
+    access: "write",
+    writePolicy: "confirm",
+  });
+
+  attachWriteCommandAction(update, async (context) => {
+    const handler = await import("../../handlers/system/update.js");
+    return handler.handleUpdate(context);
   });
 }

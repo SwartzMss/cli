@@ -29,6 +29,18 @@ npm install -g .
 
 npm 包名和安装后的命令名均为 `leap-cli`，实际执行入口为 `dist/cli.js`。
 
+### 更新 CLI
+
+对通过 npm 全局安装的 CLI，`system update` 从当前 npm 配置的内部 Registry 查询 `latest`，仅在其发布了更高的稳定版本时升级。
+
+```bash
+leap-cli system update                   # 查询并预览
+leap-cli --yes system update             # 查询并安装新版
+leap-cli --yes --dry-run system update   # 强制仅预览
+```
+
+需要定期自动更新时，可让 cron 或 Windows 任务计划程序执行 `leap-cli --json --yes system update`。计划任务需使用对应的 Node.js、npm 全局安装路径和内网 Registry 配置。更新成功后，下一次运行使用新版本。
+
 ## 本地开发
 
 ```bash
