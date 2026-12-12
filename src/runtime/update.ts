@@ -3,7 +3,6 @@ import { createRequire } from "node:module";
 import { homedir } from "node:os";
 import { dirname, isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { z } from "zod";
 import { CliError } from "../utils/errors.js";
 import { runCommand } from "../utils/process/run-command.js";
 
@@ -11,11 +10,7 @@ const require = createRequire(import.meta.url);
 const { name: packageName } = require("../../package.json") as { name: string };
 const packageDir = fileURLToPath(new URL("../..", import.meta.url));
 const stableVersion = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
-const releaseNotesSchema = z.object({
-  version: z.string(),
-  reason: z.string().trim().min(1),
-  changes: z.array(z.string().trim().min(1)).min(1),
-});
+const changelogUrl = "https://github.com/SwartzMss/engineer-cli/blob/main/CHANGELOG.md";
 
 function parseVersion(value: unknown): bigint[] {
   const match = typeof value === "string" && stableVersion.exec(value);
@@ -80,32 +75,23 @@ export async function prepareUpdate(timeoutMs: number) {
 
   const currentVersion = await installedVersion(target);
   const published = await npm([
-    "view", `${packageName}@latest`, "version", "engineerReleaseNotes", "--json", "--global",
+    "view", `${packageName}@latest`, "version", "--json", "--global",
     "--prefer-online",
   ], "UPDATE_CHECK_FAILED", registryHint);
-  let metadata: unknown;
+  let latestVersion: unknown;
   try {
-    metadata = JSON.parse(published);
+    latestVersion = JSON.parse(published);
   } catch {
     throw new CliError("UPDATE_INVALID_VERSION", "npm returned invalid version metadata.", { hint: registryHint });
   }
-  // npm may return the version as a scalar when the optional field is absent.
-  const fields = metadata !== null && typeof metadata === "object" && !Array.isArray(metadata)
-    ? metadata as Record<string, unknown>
-    : { version: metadata, engineerReleaseNotes: undefined };
-  const latestVersion = fields.version;
   if (typeof latestVersion !== "string") {
     throw new CliError("UPDATE_INVALID_VERSION", "npm returned invalid version metadata.", { hint: registryHint });
   }
-  const updateAvailable = isNewer(latestVersion, currentVersion);
-  const notes = releaseNotesSchema.safeParse(fields.engineerReleaseNotes);
   const plan = {
     currentVersion,
     latestVersion,
-    updateAvailable,
-    ...(updateAvailable && notes.success && notes.data.version === latestVersion
-      ? { releaseNotes: { reason: notes.data.reason, changes: notes.data.changes } }
-      : {}),
+    changelogUrl,
+    updateAvailable: isNewer(latestVersion, currentVersion),
   };
 
   return {
@@ -126,7 +112,7 @@ export async function prepareUpdate(timeoutMs: number) {
         const installedBeforeUpdate = await installedVersion(target);
         const result = { ...plan, currentVersion: installedBeforeUpdate };
         if (!isNewer(latestVersion, installedBeforeUpdate)) {
-          return { currentVersion: installedBeforeUpdate, latestVersion, updateAvailable: false, updated: false };
+          return { ...result, updateAvailable: false, updated: false };
         }
         await npm([
           "install", "--global", `${packageName}@${latestVersion}`,
